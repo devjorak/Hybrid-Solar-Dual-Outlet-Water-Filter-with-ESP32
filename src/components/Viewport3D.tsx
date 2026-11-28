@@ -20,7 +20,8 @@ export interface SimulationState {
   rainActive: boolean;
   sunlight: number; // 0 to 100
   waterLevel: number; // 0.02 to 0.95
-  turbidityNtu: number; // 0.5 to 7.5 (PNSDW shutoff > 5.0 NTU)
+  turbidityNtu: number; // 0.5 to 7.5 (PNSDW shutoff > ntuThreshold)
+  ntuThreshold?: number; // Configurable cutoff (default 5.0 NTU)
   powerMode: PowerSourceMode;
   totalLiters: number; // ESP32 cumulative filter life counter (alert >= 1000 L)
   cameraPreset: CameraPresetId;
@@ -448,9 +449,10 @@ export function Viewport3D({
       currentPotableAngle = THREE.MathUtils.damp(currentPotableAngle, pTargetAngle, 12, dt);
       model.dynamicParts.potableHandle.rotation.z = currentPotableAngle;
 
-      // 5. ESP32 Automated 5.0 NTU Turbidity Shutoff, Solenoid Indicator & Live 16×2 LCD
+      // 5. ESP32 Automated NTU Turbidity Shutoff, Solenoid Indicator & Live 16×2 LCD
       const hasWater = st.waterLevel > 0.025;
-      const turbidityShutoff = st.turbidityNtu > 5.0;
+      const ntuLimit = st.ntuThreshold ?? 5.0;
+      const turbidityShutoff = st.turbidityNtu > ntuLimit;
       const utilityFlowing = st.utilityTapOpen && hasWater;
       const potableFlowing = st.potableTapOpen && hasWater && !turbidityShutoff;
       const flowLpm = potableFlowing ? 4.1 : 0.0;

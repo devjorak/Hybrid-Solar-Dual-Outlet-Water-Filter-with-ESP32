@@ -60,7 +60,8 @@ export function ControlDock({
     : null;
 
   const waterLiters = Math.round(simState.waterLevel * 208);
-  const turbidityShutoff = simState.turbidityNtu > 5.0;
+  const ntuLimit = simState.ntuThreshold ?? 5.0;
+  const turbidityShutoff = simState.turbidityNtu > ntuLimit;
   const potableFlowing =
     simState.potableTapOpen && simState.waterLevel > 0.025 && !turbidityShutoff;
   const flowLpm = potableFlowing ? '4.1' : '0.0';
@@ -175,7 +176,7 @@ export function ControlDock({
               <>
                 <span aria-hidden="true">·</span>
                 <strong className="text-red-700 font-semibold">
-                  SHUTOFF (&gt;5.0 NTU)
+                  SHUTOFF (&gt;{ntuLimit.toFixed(1)} NTU)
                 </strong>
               </>
             )}
