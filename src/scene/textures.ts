@@ -14,6 +14,8 @@ export interface ProceduralTextureSet {
   potableLabel: THREE.CanvasTexture;
   washingLabel: THREE.CanvasTexture;
   frontBannerLabel: THREE.CanvasTexture;
+  reserveJugLabel: THREE.CanvasTexture;
+  rearHatchLabel: THREE.CanvasTexture;
   lcdDisplay: THREE.CanvasTexture;
   updateLcdDisplay: (params: {
     ntu: number;
@@ -103,9 +105,9 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     }
   }
 
-  const meshColor = configureTexture(new THREE.CanvasTexture(meshColorCanvas), maxAnisotropy, true, 6, 6);
-  const meshAlpha = configureTexture(new THREE.CanvasTexture(meshAlphaCanvas), maxAnisotropy, false, 6, 6);
-  const meshBump = configureTexture(new THREE.CanvasTexture(meshBumpCanvas), maxAnisotropy, false, 6, 6);
+  const meshColor = configureTexture(new THREE.CanvasTexture(meshColorCanvas), maxAnisotropy, true, 10, 10);
+  const meshAlpha = configureTexture(new THREE.CanvasTexture(meshAlphaCanvas), maxAnisotropy, false, 10, 10);
+  const meshBump = configureTexture(new THREE.CanvasTexture(meshBumpCanvas), maxAnisotropy, false, 10, 10);
 
   // 2. 50W 18V Monocrystalline Solar PV Cell Array Texture
   const pvCanvas = document.createElement('canvas');
@@ -339,6 +341,53 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
 
   const frontBannerLabel = configureTexture(new THREE.CanvasTexture(fbCanvas), maxAnisotropy, true);
 
+  // 7D. Internal 20L Blackout Safe Drinking Water Reserve Jug Label
+  const rjCanvas = document.createElement('canvas');
+  rjCanvas.width = 512;
+  rjCanvas.height = 192;
+  const rjCtx = rjCanvas.getContext('2d')!;
+  rjCtx.fillStyle = 'rgba(240, 249, 255, 0.94)';
+  rjCtx.fillRect(0, 0, 512, 192);
+  rjCtx.fillStyle = '#0369a1';
+  rjCtx.fillRect(0, 0, 512, 54);
+  rjCtx.fillStyle = '#ffffff';
+  rjCtx.font = '800 28px "Plus Jakarta Sans", sans-serif';
+  rjCtx.textAlign = 'center';
+  rjCtx.textBaseline = 'middle';
+  rjCtx.fillText('20L POTABLE RESERVE', 256, 28);
+  rjCtx.fillStyle = '#0f172a';
+  rjCtx.font = '700 24px "Plus Jakarta Sans", sans-serif';
+  rjCtx.fillText('BLACKOUT GRAVITY TANK', 256, 98);
+  rjCtx.fillStyle = '#0369a1';
+  rjCtx.font = '600 18px "JetBrains Mono", monospace';
+  rjCtx.fillText('SAFE DRINKING · 0W POWER-OUT', 256, 146);
+  const reserveJugLabel = configureTexture(new THREE.CanvasTexture(rjCanvas), maxAnisotropy, true);
+
+  // 7E. Rear Weatherproof AC Retractable Cord Hatch Plate
+  const rhCanvas = document.createElement('canvas');
+  rhCanvas.width = 512;
+  rhCanvas.height = 256;
+  const rhCtx = rhCanvas.getContext('2d')!;
+  rhCtx.fillStyle = '#0f172a';
+  rhCtx.fillRect(0, 0, 512, 256);
+  rhCtx.fillStyle = '#d97706';
+  rhCtx.fillRect(0, 0, 512, 74);
+  rhCtx.strokeStyle = '#f59e0b';
+  rhCtx.lineWidth = 8;
+  rhCtx.strokeRect(4, 4, 504, 248);
+  rhCtx.fillStyle = '#0f172a';
+  rhCtx.font = '800 32px "Plus Jakarta Sans", sans-serif';
+  rhCtx.textAlign = 'center';
+  rhCtx.textBaseline = 'middle';
+  rhCtx.fillText('220V AC GRID CORD', 256, 38);
+  rhCtx.fillStyle = '#f8fafc';
+  rhCtx.font = '700 28px "Plus Jakarta Sans", sans-serif';
+  rhCtx.fillText('OPEN HATCH TO PULL', 256, 134);
+  rhCtx.fillStyle = '#fbbf24';
+  rhCtx.font = '600 21px "JetBrains Mono", monospace';
+  rhCtx.fillText('5M AUTO-REWIND REEL · IP65', 256, 198);
+  const rearHatchLabel = configureTexture(new THREE.CanvasTexture(rhCanvas), maxAnisotropy, true);
+
   // 8. Live 16×2 I2C LCD Display (Flush on Front Thin-Metal Cabinet Door!)
   const lcdCanvas = document.createElement('canvas');
   lcdCanvas.width = 512;
@@ -427,6 +476,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     potableLabel,
     washingLabel,
     frontBannerLabel,
+    reserveJugLabel,
+    rearHatchLabel,
     lcdDisplay,
     updateLcdDisplay,
     contactShadow,
@@ -443,6 +494,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
       potableLabel.dispose();
       washingLabel.dispose();
       frontBannerLabel.dispose();
+      reserveJugLabel.dispose();
+      rearHatchLabel.dispose();
       lcdDisplay.dispose();
       contactShadow.dispose();
     },

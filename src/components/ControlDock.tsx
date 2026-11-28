@@ -7,6 +7,8 @@ import {
   Eye,
   Gauge,
   Layers,
+  Plug,
+  RotateCw,
   X,
   Zap,
 } from 'lucide-react';
@@ -24,10 +26,14 @@ interface ControlDockProps {
   onToggleCollapsed: () => void;
   onChangeExploded: (v: number) => void;
   onToggleCoversOpen: () => void;
+  onToggleRearHatch: () => void;
+  onChangeAcCord: (v: number) => void;
   onToggleXray: () => void;
   onToggleUtilityTap: () => void;
   onTogglePotableTap: () => void;
   onToggleRain: () => void;
+  onToggleSolarRevolve: () => void;
+  onChangeSolarAngle: (deg: number) => void;
   onChangeTurbidity: (v: number) => void;
   onCyclePowerMode: () => void;
   onSelectCamera: (preset: CameraPresetId) => void;
@@ -46,10 +52,14 @@ export function ControlDock({
   onToggleCollapsed,
   onChangeExploded,
   onToggleCoversOpen,
+  onToggleRearHatch,
+  onChangeAcCord,
   onToggleXray,
   onToggleUtilityTap,
   onTogglePotableTap,
   onToggleRain,
+  onToggleSolarRevolve,
+  onChangeSolarAngle,
   onChangeTurbidity,
   onCyclePowerMode,
   onSelectCamera,
@@ -220,8 +230,53 @@ export function ControlDock({
                 step={0.1}
                 value={simState.turbidityNtu}
                 onChange={(e) => onChangeTurbidity(parseFloat(e.target.value))}
-                className="studio-slider w-20"
+                className="studio-slider w-16"
                 aria-label="Simulate optical turbidity sensor NTU reading"
+              />
+            </label>
+
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0">
+              <RotateCw className="w-3.5 h-3.5 text-amber-600" />
+              <span>Solar</span>
+              <input
+                type="range"
+                min={0}
+                max={360}
+                step={1}
+                value={Math.round(simState.solarAngle)}
+                onChange={(e) => onChangeSolarAngle(parseFloat(e.target.value))}
+                className="studio-slider w-16"
+                aria-label="Manual solar panel azimuth angle around funnel umbrella"
+              />
+            </label>
+
+            <label
+              className={`flex items-center gap-2 text-xs font-medium whitespace-nowrap shrink-0 ${
+                simState.rearHatchOpen ? 'text-slate-700' : 'text-slate-400'
+              }`}
+              title={
+                simState.rearHatchOpen
+                  ? 'Pull out or rewind the 5m retractable AC grid extension cord'
+                  : 'Open AC Hatch first to pull out the 5m retractable cord'
+              }
+            >
+              <Plug className="w-3.5 h-3.5 text-orange-600" />
+              <span>
+                Cord{' '}
+                <strong className="font-mono-num">
+                  {(simState.acCordExtended * 5).toFixed(1)}m
+                </strong>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.02}
+                disabled={!simState.rearHatchOpen}
+                value={simState.rearHatchOpen ? simState.acCordExtended : 0}
+                onChange={(e) => onChangeAcCord(parseFloat(e.target.value))}
+                className="studio-slider w-16 disabled:opacity-45 disabled:cursor-not-allowed"
+                aria-label="Pull out or rewind 5 meter rear AC extension cord"
               />
             </label>
           </div>
@@ -238,7 +293,21 @@ export function ControlDock({
               }`}
             >
               <DoorOpen className="w-3.5 h-3.5" />
-              {simState.coversOpen ? 'Close Metal Door' : 'Open Metal Door'}
+              {simState.coversOpen ? 'Close Door' : 'Open Door'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleRearHatch}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                simState.rearHatchOpen
+                  ? 'bg-orange-600 text-white border-orange-600'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+              }`}
+              title="Open rear IP65 hatch to pull out or auto-rewind the 5m AC grid extension cord"
+            >
+              <Plug className="w-3.5 h-3.5" />
+              {simState.rearHatchOpen ? 'Close AC Hatch' : 'AC Hatch'}
             </button>
 
             <button
@@ -252,6 +321,20 @@ export function ControlDock({
             >
               <Eye className="w-3.5 h-3.5" />
               Cutaway
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleSolarRevolve}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                simState.solarAutoRevolve
+                  ? 'bg-amber-600 text-white border-amber-600'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+              }`}
+              title="Revolve 50W solar panel 360° around the funnel umbrella"
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+              Revolve 360°
             </button>
 
             <button

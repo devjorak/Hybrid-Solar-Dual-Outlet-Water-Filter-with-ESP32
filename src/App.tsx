@@ -30,9 +30,11 @@ const NAV_ITEMS: { id: AppTab; label: string }[] = [
 const POWER_CYCLE: PowerSourceMode[] = ['hybrid-solar', 'battery-only', 'ac-grid'];
 const INTERIOR_IDS: ReadonlySet<ComponentId> = new Set([
   'filters',
+  'reserve-jug',
   'pump',
   'smart-control',
   'power-bay',
+  'ac-reel',
 ]);
 
 function nowTimeStr(): string {
@@ -61,10 +63,14 @@ export default function App() {
     exploded: 0,
     xray: true,
     coversOpen: false,
+    rearHatchOpen: false,
+    acCordExtended: 0,
     utilityTapOpen: false,
     potableTapOpen: false,
     rainActive: false,
     sunlight: 80,
+    solarAngle: 0,
+    solarAutoRevolve: true,
     waterLevel: 0.68,
     turbidityNtu: 1.2,
     ntuThreshold: 5.0,
@@ -189,6 +195,7 @@ export default function App() {
       ...prev,
       cameraPreset: preset,
       coversOpen: preset === 'filters' ? true : prev.coversOpen,
+      rearHatchOpen: preset === 'rear-cord' ? true : prev.rearHatchOpen,
       cameraRequestNonce: prev.cameraRequestNonce + 1,
     }));
   }, []);
@@ -207,7 +214,8 @@ export default function App() {
     setSimState((prev) => ({
       ...prev,
       selectedComponent: id,
-      coversOpen: INTERIOR_IDS.has(id) ? true : prev.coversOpen,
+      coversOpen: INTERIOR_IDS.has(id) && id !== 'ac-reel' ? true : prev.coversOpen,
+      rearHatchOpen: id === 'ac-reel' ? true : prev.rearHatchOpen,
       cameraPreset: spec.cameraPreset,
       cameraRequestNonce: prev.cameraRequestNonce + 1,
     }));
@@ -376,7 +384,7 @@ export default function App() {
                 3D Physical Prototype · Synced to IoT Controller
               </h1>
               <p className="text-xs text-slate-600 mt-0.5">
-                Open 400µm Mesh + Solar Rain Slide · Cylindrical Body with 360° Conical Rain Skirt
+                Ø1.56m Funnel Umbrella · 360° Revolving Solar · 20L Blackout Jug · Rear 5m AC Cord Reel
               </p>
               <p className="text-[11px] text-slate-500 mt-1">
                 Controls toggled in IoT Controller mirror live on this 3D model
@@ -393,10 +401,47 @@ export default function App() {
             onToggleCoversOpen={() =>
               setSimState((prev) => ({ ...prev, coversOpen: !prev.coversOpen }))
             }
+            onToggleRearHatch={() =>
+              setSimState((prev) => {
+                const nextOpen = !prev.rearHatchOpen;
+                appendEvent(
+                  'Hardware',
+                  nextOpen
+                    ? 'Rear IP65 AC cord hatch opened — 5m retractable reel accessible'
+                    : 'Rear AC cord auto-rewound inside reel and IP65 hatch latched shut',
+                );
+                return {
+                  ...prev,
+                  rearHatchOpen: nextOpen,
+                  acCordExtended: nextOpen ? prev.acCordExtended : 0,
+                  cameraPreset: nextOpen ? 'rear-cord' : prev.cameraPreset,
+                  cameraRequestNonce: nextOpen
+                    ? prev.cameraRequestNonce + 1
+                    : prev.cameraRequestNonce,
+                };
+              })
+            }
+            onChangeAcCord={(v) =>
+              setSimState((prev) => ({
+                ...prev,
+                rearHatchOpen: v > 0 ? true : prev.rearHatchOpen,
+                acCordExtended: v,
+              }))
+            }
             onToggleXray={() => setSimState((prev) => ({ ...prev, xray: !prev.xray }))}
             onToggleUtilityTap={handleToggleUtilityTap}
             onTogglePotableTap={handleTogglePotableTap}
             onToggleRain={handleToggleRain}
+            onToggleSolarRevolve={() =>
+              setSimState((prev) => ({ ...prev, solarAutoRevolve: !prev.solarAutoRevolve }))
+            }
+            onChangeSolarAngle={(deg) =>
+              setSimState((prev) => ({
+                ...prev,
+                solarAutoRevolve: false,
+                solarAngle: deg,
+              }))
+            }
             onChangeTurbidity={(v) => setSimState((prev) => ({ ...prev, turbidityNtu: v }))}
             onCyclePowerMode={handleCyclePowerMode}
             onSelectCamera={handleSelectCamera}

@@ -9,14 +9,14 @@ interface SketchCompareModalProps {
 
 const SUBSYSTEM_ITEMS: { tag: string; id: ComponentId; engineered: string }[] = [
   {
-    tag: 'Intake Screen',
+    tag: 'Funnel Umbrella + Mesh',
     id: 'mesh',
-    engineered: '100% open-top crowned 4 mm leaf guard + 400 µm 304 SS fine screen for maximum direct rainfall',
+    engineered: 'Ø1.56 m 8-rib inverted-umbrella catchment funnel (4.3× rain area) with removable crowned 400 µm 304 SS mesh canopy',
   },
   {
-    tag: 'Solar Rain Slide',
+    tag: '360° Revolving Solar Ring',
     id: 'solar',
-    engineered: '50W 18V solar panel tilted 24° beside the open drum rim so rain slides off the glass onto the 400 µm mesh',
+    engineered: '50W 18V PV panel revolving 360° around the funnel umbrella on a stainless slew-bearing collar w/ counterweight & slip-ring',
   },
   {
     tag: 'Drum + V-Funnel',
@@ -26,7 +26,7 @@ const SUBSYSTEM_ITEMS: { tag: string; id: ComponentId; engineered: string }[] = 
   {
     tag: 'Cylinder + Conical Skirt',
     id: 'cabinet',
-    engineered: 'Ø0.84 m rolled cylindrical sheet-metal tower on 4" casters with a 24° 360° conical rain skirt (zero stagnant water)',
+    engineered: 'Extended Ø0.84 m × 1.66 m cylindrical sheet-metal tower on 4" casters w/ front reserve sight-glass & 24° conical rain skirt',
   },
   {
     tag: 'Non-Potable Outlet',
@@ -54,9 +54,19 @@ const SUBSYSTEM_ITEMS: { tag: string; id: ComponentId; engineered: string }[] = 
     engineered: '12V battery, ZJW 12V 10A AC brick, 12V solar charge controller, 12V buck & 10A/5A inline fuses',
   },
   {
+    tag: 'Rear 5m AC Cord Reel',
+    id: 'ac-reel',
+    engineered: 'Internal vacuum-style spring-loaded 5m retractable 220V extension cord & 3-prong plug behind top-hinged IP65 rear hatch',
+  },
+  {
+    tag: '20L Blackout Jug',
+    id: 'reserve-jug',
+    engineered: 'Food-grade 20L drinking water reserve jug elevated above right tap for 0 W gravity dispensing during blackouts',
+  },
+  {
     tag: 'Potable Outlet',
     id: 'potable-tap',
-    engineered: 'Right 304 stainless tap w/ "POTABLE WATER — SAFE FOR DRINKING" plate, drip tray & 5.0 NTU solenoid',
+    engineered: 'Right 304 stainless tap w/ "POTABLE WATER — SAFE FOR DRINKING" plate, drip tray & 20L gravity blackout feed',
   },
 ];
 

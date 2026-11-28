@@ -6,9 +6,11 @@ export type ComponentId =
   | 'utility-tap'
   | 'potable-tap'
   | 'filters'
+  | 'reserve-jug'
   | 'pump'
   | 'smart-control'
   | 'power-bay'
+  | 'ac-reel'
   | 'solar';
 
 export type CameraPresetId =
@@ -16,6 +18,7 @@ export type CameraPresetId =
   | 'mesh'
   | 'funnel'
   | 'filters'
+  | 'rear-cord'
   | 'smart'
   | 'taps';
 
@@ -74,56 +77,62 @@ export const CAMERA_PRESETS: CameraPreset[] = [
   {
     id: 'overview',
     label: 'Overview',
-    position: [3.35, 2.45, 4.15],
-    target: [0.32, 1.45, 0],
+    position: [4.15, 3.05, 4.95],
+    target: [0.12, 1.72, 0],
   },
   {
     id: 'mesh',
-    label: 'Mesh & Slide',
-    position: [1.45, 3.18, 1.85],
-    target: [0.18, 2.52, 0],
+    label: 'Funnel & Solar',
+    position: [2.1, 4.02, 2.5],
+    target: [0.1, 3.02, 0],
   },
   {
     id: 'funnel',
     label: 'V-Funnel',
-    position: [1.35, 1.98, 1.6],
-    target: [0, 1.65, 0],
+    position: [1.4, 2.32, 1.65],
+    target: [0, 1.98, 0],
   },
   {
     id: 'filters',
-    label: 'Modular Bay',
-    position: [0.12, 0.92, 2.25],
-    target: [0, 0.82, 0.05],
+    label: 'Reserve & Filters',
+    position: [0.15, 1.18, 2.38],
+    target: [0, 1.12, 0.05],
+  },
+  {
+    id: 'rear-cord',
+    label: 'Rear AC Reel',
+    position: [-1.55, 1.38, -2.95],
+    target: [0, 0.52, -0.78],
   },
   {
     id: 'smart',
     label: 'LCD & Power',
-    position: [1.85, 1.48, 2.55],
-    target: [0.35, 1.15, 0.1],
+    position: [1.9, 1.75, 2.65],
+    target: [0.25, 1.38, 0.08],
   },
   {
     id: 'taps',
     label: 'Side Faucets',
-    position: [-1.95, 1.28, 2.25],
-    target: [0, 0.98, 0.14],
+    position: [-2.05, 1.24, 2.35],
+    target: [0, 0.94, 0.12],
   },
 ];
 
 export const COMPONENT_SPECS: Record<ComponentId, ComponentSpec> = {
   mesh: {
     id: 'mesh',
-    name: 'Dual-Layer Fine Debris Mesh Screen',
+    name: 'Inverted-Umbrella Catchment Funnel & 400 µm Mesh Screen',
     subsystem: 'Intake & Storage',
-    sketchLabel: 'mesh / rainwater intake',
+    sketchLabel: 'funnel umbrella + 400µm mesh',
     summary:
-      'Crowned 304 stainless steel double screen clamped over the open drum rim. The 4 mm outer leaf guard sheds leaves and twigs while the 400-micron (40-mesh) inner weave blocks insects and coarse grit before water enters the drum.',
+      'Wide Ø1.56 m inverted-umbrella stainless rainwater catchment funnel clamped onto the 208L drum rim with 8 structural umbrella ribs—multiplying direct rainfall capture by 4.3×. A removable crowned 400 µm (40-mesh) 304 stainless debris screen sits across the umbrella rim with a center lift knob so leaves blow off the outer edge while filtered rainwater funnels straight into the drum through a secondary throat strainer.',
     specs: [
-      { label: 'Fine Screen Rating', value: '400 µm (40-Mesh 304 SS)' },
-      { label: 'Leaf Guard Layer', value: '4 mm × 4 mm Stainless Grid' },
-      { label: 'Seal & Clamp', value: 'EPDM Gasket + Lever Lock Ring' },
-      { label: 'Crown Profile', value: '8° Self-Shedding Pitch' },
+      { label: 'Umbrella Catchment', value: 'Ø1.56 m (1.91 m² · 4.3× Drum Area)' },
+      { label: 'Integrated Mesh', value: 'Removable 400 µm (40-Mesh 304 SS)' },
+      { label: 'Self-Shedding Pitch', value: '6.5° Crowned Canopy + 8 SS Ribs' },
+      { label: 'Secondary Barrier', value: '400 µm Throat Basket Strainer' },
     ],
-    maintenance: 'Brush dry leaves off weekly; unclamp and back-rinse with clean water monthly.',
+    maintenance: 'Lift the crowned umbrella mesh canopy by its center handle to shake off leaves weekly and rinse monthly.',
     cameraPreset: 'mesh',
   },
   drum: {
@@ -164,12 +173,12 @@ export const COMPONENT_SPECS: Record<ComponentId, ComponentSpec> = {
     subsystem: 'Enclosed Mobile Cabinet',
     sketchLabel: 'cylindrical body + 360° rain skirt',
     summary:
-      'Space-efficient Ø0.84 m rolled sheet-metal cylindrical tower replacing bulky rectangular box walls, encircled at the top by a continuous 360° conical rain-shedding roof skirt sealed directly to the blue drum wall with an EPDM collar. Because the entire skirt slopes steeply downward at 24° all the way around (0 cm² flat top surface), zero rainwater can pool or stay stagnant at the top while both faucets, curved signage plates, drip trays, the front 16×2 LCD, and rear power ports stay fully sheltered underneath.',
+      'Extended Ø0.84 m × 1.66 m rolled sheet-metal cylindrical water-dispenser tower replacing bulky rectangular box walls, lengthened to house a dedicated internal 20L blackout drinking water reserve jug directly above the right faucet alongside the modular filters and battery bay. Encircled at the top by a continuous 360° conical 24° rain-shedding roof skirt sealed to the drum wall (0 cm² flat top) so zero rain stays stagnant while the LCD, sight-glass window, both faucets, and drip trays stay fully sheltered.',
     specs: [
-      { label: 'Cylindrical Body', value: 'Ø0.84 m × 1.32 m Rolled Sheet Metal' },
-      { label: '360° Conical Skirt', value: 'Ø1.52 m (34 cm Radial Overhang)' },
-      { label: 'Anti-Stagnation Slope', value: '24° Continuous Cone (0 cm² Flat Top)' },
-      { label: 'Drum Wall Seal', value: 'EPDM Compression Collar + SS Clamp' },
+      { label: 'Extended Cylinder', value: 'Ø0.84 m × 1.66 m Rolled Sheet Metal' },
+      { label: 'Internal Reserve Bay', value: 'Fits 20L Gravity Drinking Reserve Jug' },
+      { label: '360° Conical Skirt', value: 'Ø1.52 m · 24° Slope (0 cm² Flat Top)' },
+      { label: 'Front Sight-Glass', value: 'Polycarbonate Blackout Reserve Gauge' },
     ],
     maintenance: 'Lock front caster brakes before filling; wipe drip trays and inspect drum EPDM collar every 6 months.',
     cameraPreset: 'overview',
@@ -222,6 +231,22 @@ export const COMPONENT_SPECS: Record<ComponentId, ComponentSpec> = {
     maintenance: 'ESP32 tracks cumulative flow and triggers filter service alert at 1,000 L processed.',
     cameraPreset: 'filters',
   },
+  'reserve-jug': {
+    id: 'reserve-jug',
+    name: 'Internal 20L Blackout Potable Water Reserve Jug',
+    subsystem: 'Modular Filtration',
+    sketchLabel: '20L blackout drinking jug',
+    summary:
+      'Food-grade 20L (5-gallon) clear polycarbonate drinking water reserve jug housed inside the extended cylindrical body on a stainless mid-shelf elevated directly above the right potable faucet. Automatically topped up with verified ≤ 5.0 NTU UF-filtered water via a mechanical float shutoff valve while power is available, so during total blackouts or dead-battery emergencies residents can still dispense 20 liters of safe drinking water purely by gravity (0 W).',
+    specs: [
+      { label: 'Blackout Capacity', value: '20 L (5 Gal) Safe Drinking Reserve' },
+      { label: 'Power-Out Dispense', value: '100% Gravity-Fed (0 W Needed)' },
+      { label: 'Inlet Protection', value: 'Post-UF + 5.0 NTU N/C Solenoid + Float' },
+      { label: 'Food-Grade Tank', value: 'BPA-Free Clear PET w/ Breather Vent' },
+    ],
+    maintenance: 'Sanitize the removable 20L jug with food-grade rinse every 3 months via quick-connect couplings.',
+    cameraPreset: 'filters',
+  },
   pump: {
     id: 'pump',
     name: 'SEAFLO 21-Series 12V DC Diaphragm Pump',
@@ -260,7 +285,7 @@ export const COMPONENT_SPECS: Record<ComponentId, ComponentSpec> = {
     subsystem: 'Hybrid Solar-AC Power',
     sketchLabel: 'battery + hybrid AC/solar bay',
     summary:
-      'Dual-input 12V DC modular power bay combining the 12V rechargeable battery, 12V solar charge controller, 12V step-down buck voltage regulator, and ZJW 12V 10A AC-to-DC power adapter brick (220V grid backup) wired through a terminal block with 10A main and 5A pump inline fuses.',
+      'Dual-input 12V DC modular power bay combining the 12V rechargeable battery, 12V solar charge controller, 12V step-down buck voltage regulator, and ZJW 12V 10A AC-to-DC power adapter brick (220V grid backup fed by the internal rear retractable AC reel) wired through a terminal block with 10A main and 5A pump inline fuses.',
     specs: [
       { label: 'Battery Storage', value: '12V DC Rechargeable Backup Battery' },
       { label: 'Grid AC Backup', value: 'ZJW 12V 10A AC-to-DC Adapter (220V)' },
@@ -270,20 +295,36 @@ export const COMPONENT_SPECS: Record<ComponentId, ComponentSpec> = {
     maintenance: 'Check terminal block tightness, DC jack seal, and 10A/5A fuses every 3 months.',
     cameraPreset: 'smart',
   },
+  'ac-reel': {
+    id: 'ac-reel',
+    name: 'Internal 5m Retractable AC Grid Cord Reel & Weatherproof Rear Hatch',
+    subsystem: 'Hybrid Solar-AC Power',
+    sketchLabel: 'rear vacuum-style retractable AC reel',
+    summary:
+      'Vacuum-cleaner-style spring-loaded automatic retractable 5 m (16 ft) 220V AC extension cord reel concealed completely inside the lower-rear bay behind a top-hinged IP65 rubber-gasketed hatch. Open the rear hatch to pull out the long grounded 3-prong cord and plug into any nearby wall outlet while moving the wheeled cart, then press the internal red rewind lever to zip the entire cord cleanly back inside before latching the hatch watertight.',
+    specs: [
+      { label: 'Retractable Reach', value: '5.0 m (16 ft) Heavy-Duty 16 AWG SJT' },
+      { label: 'Rewind Mechanism', value: 'Spring-Loaded Auto-Rewind + Brake Lever' },
+      { label: 'Rear Enclosure', value: 'Top-Hinged IP65 Gasketed Hatch (Recessed)' },
+      { label: 'Internal Grid Feed', value: 'Rotary Brush Hub → ZJW 12V 10A AC Brick' },
+    ],
+    maintenance: 'Wipe the cord dry before retracting; inspect the rear EPDM hatch seal every 6 months.',
+    cameraPreset: 'rear-cord',
+  },
   solar: {
     id: 'solar',
-    name: '50W 18V Solar Panel & Rainwater Catchment Slide',
+    name: '360° Revolving 50W Solar Panel Ring & Counterweight Yoke',
     subsystem: 'Hybrid Solar-AC Power',
-    sketchLabel: 'solar panel rain slide',
+    sketchLabel: '360° revolving solar wing',
     summary:
-      '50W 18V monocrystalline PV panel mounted on angled right-side dispenser struts pitched at 24° toward the open drum rim without covering the drum opening. Rain pours freely from the sky onto the wide-open 400 µm debris mesh while water hitting the smooth tempered solar glass slides down a stainless drip lip straight onto the mesh—doubling rainfall capture while keeping the panel self-rinsed.',
+      '50W 18V monocrystalline PV solar panel mounted on a stainless 360° slew-bearing collar encircling the drum neck right below the funnel umbrella. Reaches cleanly around the funnel on curved cantilever arms (balanced 180° opposite by an anodized counterweight pod & hand-turn lock grip) so the panel revolves 360° to track the sun all day without moving the heavy 220 kg drum—while its 24° tilted glass still slides rain runoff straight onto the umbrella mesh.',
     specs: [
       { label: 'Rated Output', value: '50W · 18V Monocrystalline PV' },
-      { label: 'Dual-Use Pitch', value: '24° Rainwater Slide → 400 µm Mesh' },
-      { label: 'Drum Clearance', value: '100% Unobstructed Open Drum Top' },
-      { label: 'Extra Catchment', value: '+0.75 m² Tempered Glass Rain Wing' },
+      { label: 'Azimuth Tracking', value: '360° SS Slew Ring + Rotary Slip-Ring' },
+      { label: 'Balance & Lock', value: '180° Counterweight Pod + Brake Lever' },
+      { label: 'Dual-Use Runoff', value: '24° Drip Lip → Umbrella Funnel Mesh' },
     ],
-    maintenance: 'Rain naturally washes dust off the tilted glass; wipe dry film monthly for peak solar yield.',
+    maintenance: 'Rotate to follow seasonal sun path; inspect stainless guide rollers and wipe PV glass monthly.',
     cameraPreset: 'mesh',
   },
 };
@@ -505,12 +546,12 @@ export const BOM_ITEMS: BomItem[] = [
     id: 'add-drum-mesh',
     scope: 'enclosure-addon',
     category: 'Cabinet, V-Funnel & Mobility',
-    name: '208L HDPE Drum + Crowned 400µm Stainless Debris Mesh',
-    specification: 'Food-grade 55-gal drum + 4mm leaf guard + 40-mesh 304 SS rim clamp',
+    name: '208L HDPE Drum + Ø1.56m Inverted-Umbrella Funnel & 400µm Mesh',
+    specification: 'Food-grade 55-gal drum + 8-rib inverted umbrella catch cone + removable 400µm 304 SS mesh canopy',
     qty: 1,
     unit: 'set',
-    estPricePhp: 1850,
-    notes: 'Blocks leaves, twigs, and insects while allowing rapid rainfall capture.',
+    estPricePhp: 2150,
+    notes: 'Multiplies rainwater capture area by 4.3× while shedding leaves off the crowned 400µm mesh.',
   },
   {
     id: 'add-vfunnel',
@@ -527,12 +568,12 @@ export const BOM_ITEMS: BomItem[] = [
     id: 'add-sheetmetal',
     scope: 'enclosure-addon',
     category: 'Cabinet, V-Funnel & Mobility',
-    name: 'Rolled Cylindrical Sheet-Metal Body + Curved Hinged Service Door',
-    specification: '1.0 mm Ø0.84m rolled galvanized cylinder, magnetic latch, LCD & faucet ports',
+    name: 'Extended Cylindrical Sheet-Metal Body + Sight-Glass Door + 20L Reserve Jug',
+    specification: '1.0 mm Ø0.84m × 1.66m rolled cylinder, front reserve sight-glass, 20L BPA-free jug & float valve',
     qty: 1,
     unit: 'set',
-    estPricePhp: 1450,
-    notes: 'Compact cylindrical body removes wasted box corners while hiding all modular internals.',
+    estPricePhp: 1950,
+    notes: 'Lengthened dispenser body stores 20 L of safe UF-filtered drinking water for 0 W gravity use during blackouts.',
   },
   {
     id: 'add-casters',
@@ -549,12 +590,23 @@ export const BOM_ITEMS: BomItem[] = [
     id: 'add-miniroof',
     scope: 'enclosure-addon',
     category: 'Cabinet, V-Funnel & Mobility',
-    name: '360° Conical Rain Skirt, Solar Slide Mount, Drip Trays & Signage',
-    specification: 'Ø1.52m 24° conical apron + EPDM drum collar, angled solar strut + SS lip, 2 drip trays & curved plates',
+    name: '360° Conical Rain Skirt, Revolving Solar Slew-Ring, Drip Trays & Signage',
+    specification: 'Ø1.52m 24° conical apron, 360° SS slew bearing + rotary slip-ring + counterweight yoke, 2 drip trays & curved plates',
     qty: 1,
     unit: 'set',
-    estPricePhp: 1250,
-    notes: 'Encircles the drum with zero flat top so rain sheds off immediately while keeping the 400µm mesh wide open.',
+    estPricePhp: 1650,
+    notes: 'Lets the 50W solar panel revolve 360° around the funnel umbrella without moving the heavy drum while keeping the tower dry.',
+  },
+  {
+    id: 'add-ac-reel',
+    scope: 'enclosure-addon',
+    category: 'Hybrid Solar-AC & Battery',
+    name: 'Internal 5m Spring-Loaded Retractable AC Cord Reel + IP65 Rear Hatch',
+    specification: 'Vacuum-style auto-rewind 16 AWG SJT 3-prong 220V cord spool, rotary contacts & gasketed hinged steel hatch',
+    qty: 1,
+    unit: 'assembly',
+    estPricePhp: 980,
+    notes: 'Stows the entire 5m hybrid grid AC extension cord safely inside the rear bay behind a weatherproof hatch when rolling the cart.',
   },
 ];
 

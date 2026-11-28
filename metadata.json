@@ -2,5 +2,7 @@
   "name": "SolarFilter 12V",
   "description": "Interactive 3D engineering design, plumbing and electrical blueprint, and bill of materials for a solar-powered 12V pump rainwater filtration system with fine debris mesh screen.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

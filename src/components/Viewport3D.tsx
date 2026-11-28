@@ -15,10 +15,14 @@ export interface SimulationState {
   exploded: number; // 0 to 1
   xray: boolean;
   coversOpen: boolean;
+  rearHatchOpen: boolean;
+  acCordExtended: number; // 0 to 1 (0.0m to 5.0m retractable grid extension)
   utilityTapOpen: boolean;
   potableTapOpen: boolean;
   rainActive: boolean;
   sunlight: number; // 0 to 100
+  solarAngle: number; // 0 to 360 degrees azimuth around funnel umbrella
+  solarAutoRevolve: boolean; // Smooth continuous 360-degree solar revolution
   waterLevel: number; // 0.02 to 0.95
   turbidityNtu: number; // 0.5 to 7.5 (PNSDW shutoff > ntuThreshold)
   ntuThreshold?: number; // Configurable cutoff (default 5.0 NTU)
@@ -40,6 +44,10 @@ interface Viewport3DProps {
 const _dummy = new THREE.Object3D();
 const _vecA = new THREE.Vector3();
 const _vecB = new THREE.Vector3();
+const _vecMid = new THREE.Vector3();
+const _vecDir = new THREE.Vector3();
+const _yAxis = new THREE.Vector3(0, 1, 0);
+const _zAxis = new THREE.Vector3(0, 0, 1);
 const _camGoal = new THREE.Vector3();
 const _targetGoal = new THREE.Vector3();
 const _raycaster = new THREE.Raycaster();
@@ -47,9 +55,11 @@ const _pointer = new THREE.Vector2();
 
 const INTERIOR_COMPONENTS: ReadonlySet<ComponentId> = new Set([
   'filters',
+  'reserve-jug',
   'pump',
   'smart-control',
   'power-bay',
+  'ac-reel',
 ]);
 
 function detectSoftwareGl(): boolean {
@@ -314,9 +324,13 @@ export function Viewport3D({
     // --- Animation State ---
     let currentExploded = 0;
     let currentDoorAngle = 0;
+    let currentRearHatchAngle = 0;
+    let currentCordExt = stateRef.current.rearHatchOpen ? stateRef.current.acCordExtended : 0;
+    let lastCordExtRendered = -1;
     let currentWaterLevel = stateRef.current.waterLevel;
     let currentUtilityAngle = 0;
     let currentPotableAngle = 0;
+    let currentSolarRad = (stateRef.current.solarAngle * Math.PI) / 180;
     let appliedXray: boolean | null = null;
     let appliedSideCoverXray: boolean | null = null;
     let lastLcdKey = '';
@@ -324,6 +338,17 @@ export function Viewport3D({
     let waterSyncAccumulator = 0;
     let disposed = false;
     let frameId = 0;
+
+    // Pre-allocated control points & curve for the 5m retractable vacuum-style AC extension cord (zero GC)
+    const cordCtrlPts = [
+      new THREE.Vector3(0, 0.43, -0.24),
+      new THREE.Vector3(0, 0.425, -0.365),
+      new THREE.Vector3(0, 0.425, -0.37),
+      new THREE.Vector3(0, 0.425, -0.37),
+      new THREE.Vector3(0, 0.425, -0.37),
+      new THREE.Vector3(0, 0.425, -0.37),
+    ];
+    const cordCurve = new THREE.CatmullRomCurve3(cordCtrlPts);
 
     const updateFlowChannel = (ch: FlowChannel, dt: number, speed: number, visible: boolean) => {
       ch.mesh.visible = visible;
@@ -409,6 +434,90 @@ export function Viewport3D({
       const targetDoorAngle = st.coversOpen || currentExploded > 0.12 ? -Math.PI * 0.62 : 0;
       currentDoorAngle = THREE.MathUtils.damp(currentDoorAngle, targetDoorAngle, 7.5, dt);
       model.dynamicParts.frontDoorPivot.rotation.y = currentDoorAngle;
+
+      // 2A. Rear Weatherproof AC Hatch & Internal Vacuum-Style 5m Retractable Cord Reel
+      // Cord can only extend while the rear hatch is open; closing the hatch zips the cord inside first!
+      const targetCordExt = st.rearHatchOpen ? THREE.MathUtils.clamp(st.acCordExtended, 0, 1) : 0;
+      const cordDamp = targetCordExt < currentCordExt ? 9.5 : 7.0; // Snappy spring-rewind when retracting
+      currentCordExt = THREE.MathUtils.damp(currentCordExt, targetCordExt, cordDamp, dt);
+      if (Math.abs(currentCordExt - targetCordExt) < 0.0005) {
+        currentCordExt = targetCordExt;
+      }
+
+      // Keep hatch open until cord is safely retracted back inside so hatch never clips the cable
+      const targetRearHatch =
+        st.rearHatchOpen || currentCordExt > 0.025 || currentExploded > 0.15 ? Math.PI * 0.62 : 0;
+      currentRearHatchAngle = THREE.MathUtils.damp(currentRearHatchAngle, targetRearHatch, 8.0, dt);
+      model.dynamicParts.rearHatchPivot.rotation.x = currentRearHatchAngle;
+
+      // Spin internal reel drum & slightly thin the wound orange cable wraps as 5m cord pays out
+      model.dynamicParts.acReelSpool.rotation.x = currentCordExt * Math.PI * 14;
+      const wrapScale = 1 - currentCordExt * 0.16;
+      model.dynamicParts.acCoilWrapGroup.scale.set(1, wrapScale, wrapScale);
+
+      if (Math.abs(currentCordExt - lastCordExtRendered) > 0.0004 || lastCordExtRendered < 0) {
+        lastCordExtRendered = currentCordExt;
+        const cordMesh = model.dynamicParts.acCordMesh;
+        const segCount = cordMesh.count;
+        const plug = model.dynamicParts.acPlugGroup;
+
+        if (currentCordExt < 0.006) {
+          // Fully stowed cleanly INSIDE the recessed rear bay behind the closed hatch!
+          cordCtrlPts[0].set(0, 0.43, -0.24);
+          cordCtrlPts[1].set(0, 0.428, -0.27);
+          cordCtrlPts[2].set(0, 0.426, -0.295);
+          cordCtrlPts[3].set(0, 0.425, -0.315);
+          cordCtrlPts[4].set(0, 0.425, -0.33);
+          cordCtrlPts[5].set(0, 0.425, -0.342);
+        } else {
+          const ext = currentCordExt;
+          const reach = ext * 2.15;
+          const drop = Math.min(1, ext * 3.4);
+          cordCtrlPts[0].set(0, 0.43, -0.24);
+          cordCtrlPts[1].set(0, 0.425, -0.365);
+          cordCtrlPts[2].set(0, THREE.MathUtils.lerp(0.425, 0.35, drop), -0.43 - reach * 0.14);
+          cordCtrlPts[3].set(0.11 * ext, THREE.MathUtils.lerp(0.42, 0.016, drop), -0.45 - reach * 0.42);
+          cordCtrlPts[4].set(-0.14 * ext, THREE.MathUtils.lerp(0.415, 0.014, drop), -0.47 - reach * 0.74);
+          cordCtrlPts[5].set(0.04 * ext, THREE.MathUtils.lerp(0.41, 0.018, drop), -0.49 - reach);
+        }
+
+        for (let i = 0; i < segCount; i++) {
+          const t0 = i / segCount;
+          const t1 = (i + 1) / segCount;
+          cordCurve.getPoint(t0, _vecA);
+          cordCurve.getPoint(t1, _vecB);
+          _vecMid.addVectors(_vecA, _vecB).multiplyScalar(0.5);
+          _vecDir.subVectors(_vecB, _vecA);
+          const segLen = Math.max(0.001, _vecDir.length());
+          _vecDir.divideScalar(segLen);
+
+          _dummy.position.copy(_vecMid);
+          _dummy.quaternion.setFromUnitVectors(_yAxis, _vecDir);
+          _dummy.scale.set(1, segLen + 0.004, 1);
+          _dummy.updateMatrix();
+          cordMesh.setMatrixAt(i, _dummy.matrix);
+        }
+        cordMesh.instanceMatrix.needsUpdate = true;
+
+        if (currentCordExt < 0.006) {
+          plug.position.set(0, 0.425, -0.352);
+          plug.quaternion.set(0, 1, 0, 0);
+        } else {
+          plug.position.copy(_vecB).addScaledVector(_vecDir, 0.022);
+          plug.quaternion.setFromUnitVectors(_zAxis, _vecDir);
+        }
+      }
+
+      // 2B. 360° Revolving Solar Panel Slew-Bearing Orbit around the Funnel Umbrella
+      if (st.solarAutoRevolve) {
+        currentSolarRad = (currentSolarRad + dt * 0.28) % (Math.PI * 2);
+      } else {
+        const targetRad = (st.solarAngle * Math.PI) / 180;
+        let diff = ((targetRad - currentSolarRad + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        currentSolarRad += diff * (1 - Math.exp(-7.5 * dt));
+      }
+      model.dynamicParts.solarOrbitPivot.rotation.y = currentSolarRad;
 
       // 3. Cutaway / X-Ray Material Sync (Drum shell + side sheet-metal covers)
       if (appliedXray !== st.xray) {
@@ -499,8 +608,12 @@ export function Viewport3D({
       if (potableFlowing) {
         const pulse = 0.92 + Math.cos(now * 0.032) * 0.08;
         model.dynamicParts.potableStream.scale.set(pulse, 1, pulse);
+        const resPulse = 0.985 + Math.sin(now * 0.01) * 0.015;
+        model.dynamicParts.reserveWaterMesh.scale.set(1, resPulse, 1);
         const buzz = Math.sin(now * 0.09) * 0.0018;
         model.dynamicParts.pumpGroup.position.x += buzz;
+      } else {
+        model.dynamicParts.reserveWaterMesh.scale.set(1, 1, 1);
       }
 
       // 6. Animated Pipe & Solar Flow Particles
@@ -515,7 +628,7 @@ export function Viewport3D({
         solarCharging && !hidePipes,
       );
 
-      // 7. Rain Test: Direct Rainfall into Wide-Open 400µm Mesh + Runoff Sliding Off Tilted 50W Solar Panel
+      // 7. Rain Test: Direct Rainfall across Ø1.56m Funnel Umbrella Mesh + Runoff Sliding Off Revolving 50W Solar Panel
       const rainOn = st.rainActive;
       model.dynamicParts.rainMesh.visible = rainOn;
       model.dynamicParts.dripMesh.visible = rainOn;
@@ -529,18 +642,28 @@ export function Viewport3D({
       if (rainOn) {
         const rData = model.dynamicParts.rainData;
         const rCount = model.dynamicParts.rainMesh.count;
-        const meshY = 2.50 + currentExploded * 0.72;
+        const cosS = Math.cos(-currentSolarRad);
+        const sinS = Math.sin(-currentSolarRad);
         for (let i = 0; i < rCount; i++) {
-          const rx = rData[i * 4 + 0];
-          const hitY =
-            i < 60
-              ? meshY
-              : 2.58 + Math.max(0, rx - 0.395) * 0.445 + currentExploded * 0.22;
+          const lx = rData[i * 4 + 0];
+          const lz = rData[i * 4 + 2];
+          let wx = lx;
+          let wz = lz;
+          let hitY: number;
+          if (i < 72) {
+            const radFrac = Math.min(1, (lx * lx + lz * lz) / (0.78 * 0.78));
+            hitY = 3.05 + 0.082 * (1 - radFrac) + currentExploded * 0.72;
+          } else {
+            // Rotate solar-side raindrops to match live revolving solar panel azimuth!
+            wx = lx * cosS - lz * sinS;
+            wz = lx * sinS + lz * cosS;
+            hitY = 3.10 + Math.max(0, lx - 0.73) * 0.445 + currentExploded * 0.38;
+          }
           rData[i * 4 + 1] -= rData[i * 4 + 3] * dt;
           if (rData[i * 4 + 1] < hitY) {
-            rData[i * 4 + 1] = hitY + 1.1 + Math.random() * 0.45;
+            rData[i * 4 + 1] = hitY + 1.15 + Math.random() * 0.45;
           }
-          _dummy.position.set(rx, rData[i * 4 + 1], rData[i * 4 + 2]);
+          _dummy.position.set(wx, rData[i * 4 + 1], wz);
           _dummy.rotation.set(0, 0, 0);
           _dummy.scale.setScalar(1);
           _dummy.updateMatrix();
@@ -555,8 +678,8 @@ export function Viewport3D({
 
         const dData = model.dynamicParts.dripData;
         const dCount = model.dynamicParts.dripMesh.count;
-        const topDripY = 2.40 + currentExploded * 0.35;
-        const floorDripY = 1.48 + st.waterLevel * 0.78 + currentExploded * 0.35;
+        const topDripY = 2.74 + currentExploded * 0.35;
+        const floorDripY = 1.82 + st.waterLevel * 0.78 + currentExploded * 0.35;
         for (let i = 0; i < dCount; i++) {
           dData[i * 4 + 1] -= dData[i * 4 + 3] * dt;
           if (dData[i * 4 + 1] < floorDripY) {
