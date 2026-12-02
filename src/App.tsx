@@ -1,506 +1,289 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BomView } from './components/BomView';
-import { BlueprintView } from './components/BlueprintView';
-import { BuildGuideView } from './components/BuildGuideView';
-import { ControlDock } from './components/ControlDock';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  IoTControllerView,
-  IoTEventEntry,
-  TelemetrySample,
-} from './components/IoTControllerView';
-import { SketchCompareModal } from './components/SketchCompareModal';
-import { SimulationState, Viewport3D } from './components/Viewport3D';
+  Activity,
+  AlertTriangle,
+  Box,
+  Download,
+  FileSpreadsheet,
+  Presentation,
+  Ruler,
+  X,
+} from 'lucide-react';
 import {
   CameraPresetId,
   COMPONENT_SPECS,
   ComponentId,
-  PowerSourceMode,
+  THESIS_INFO,
 } from './data/systemData';
+import { SimulationState, Viewport3D } from './components/Viewport3D';
+import { ControlDock } from './components/ControlDock';
+import { PresentationView } from './components/PresentationView';
+import { IoTControllerView } from './components/IoTControllerView';
+import { BlueprintView } from './components/BlueprintView';
+import { BomView } from './components/BomView';
+import { exportDefensePptx } from './utils/exportDefensePptx';
 
-type AppTab = 'controller' | 'model' | 'blueprint' | 'bom' | 'guide';
+type AppTab = '3d' | 'deck' | 'iot' | 'blueprint' | 'budget';
 
-const NAV_ITEMS: { id: AppTab; label: string }[] = [
-  { id: 'controller', label: 'IoT Controller' },
-  { id: 'model', label: '3D Prototype' },
-  { id: 'blueprint', label: 'Blueprint' },
-  { id: 'bom', label: 'Parts List' },
-  { id: 'guide', label: 'Build Guide' },
-];
+export function App() {
+  const [activeTab, setActiveTab] = useState<AppTab>('3d');
+  const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('overview');
+  const [cameraTrigger, setCameraTrigger] = useState(0);
+  const [selectedComponent, setSelectedComponent] = useState<ComponentId | null>(null);
+  const [exportingPptx, setExportingPptx] = useState(false);
 
-const POWER_CYCLE: PowerSourceMode[] = ['hybrid-solar', 'battery-only', 'ac-grid'];
-const INTERIOR_IDS: ReadonlySet<ComponentId> = new Set([
-  'filters',
-  'reserve-jug',
-  'pump',
-  'smart-control',
-  'power-bay',
-  'ac-reel',
-]);
-
-function nowTimeStr(): string {
-  return new Date().toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-}
-
-function buildInitialHistory(): TelemetrySample[] {
-  const base = [1.1, 1.2, 1.2, 1.3, 1.2, 1.1, 1.2, 1.2];
-  return base.map((ntu, i) => ({
-    time: `T-${(base.length - i) * 2}s`,
-    ntu,
-    flowLpm: 0,
-  }));
-}
-
-export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('controller');
-  const [specsModalOpen, setSpecsModalOpen] = useState(false);
-  const [dockCollapsed, setDockCollapsed] = useState(false);
-
-  const [simState, setSimState] = useState<SimulationState>({
-    exploded: 0,
-    xray: true,
-    coversOpen: false,
-    rearHatchOpen: false,
-    acCordExtended: 0,
-    utilityTapOpen: false,
-    potableTapOpen: false,
+  const [sim, setSim] = useState<SimulationState>({
+    rawLevel: 0.72,
+    cleanLevel: 0.58,
     rainActive: false,
-    sunlight: 80,
-    solarAngle: 0,
-    solarAutoRevolve: true,
-    waterLevel: 0.68,
-    turbidityNtu: 1.2,
-    ntuThreshold: 5.0,
-    powerMode: 'hybrid-solar',
-    totalLiters: 248,
-    cameraPreset: 'overview',
-    cameraRequestNonce: 0,
-    selectedComponent: null,
+    filtrationActive: true,
+    utilityTapOpen: false,
+    doorsOpen: false,
+    exploded: false,
+    xray: false,
+    turbidityNtu: 1.8,
+    powerMode: 'solar',
+    totalLiters: 158,
+    batteryPct: 88,
   });
 
-  const [eventLog, setEventLog] = useState<IoTEventEntry[]>(() => [
-    {
-      id: 'init-1',
-      time: nowTimeStr(),
-      category: 'Hardware',
-      message: 'Controller initialized in Prototype Sync mode (PNSDW limit 5.0 NTU)',
-    },
-  ]);
-
-  const [telemetryHistory, setTelemetryHistory] = useState<TelemetrySample[]>(buildInitialHistory);
-  const prevShutoffRef = useRef(false);
-
-  const appendEvent = useCallback((category: IoTEventEntry['category'], message: string) => {
-    setEventLog((prev) => [
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        time: nowTimeStr(),
-        category,
-        message,
-      },
-      ...prev.slice(0, 39),
-    ]);
+  const handleUpdateSim = useCallback((patch: Partial<SimulationState>) => {
+    setSim((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  // Track automatic safety shutoff transitions in the event log
-  useEffect(() => {
-    const limit = simState.ntuThreshold ?? 5.0;
-    const isShutoff = simState.turbidityNtu > limit;
-    if (isShutoff && !prevShutoffRef.current) {
-      appendEvent(
-        'Safety',
-        `Automated shutoff tripped — turbidity ${simState.turbidityNtu.toFixed(1)} NTU exceeded ${limit.toFixed(1)} NTU`,
-      );
-    } else if (!isShutoff && prevShutoffRef.current) {
-      appendEvent(
-        'Safety',
-        `Clarity restored (${simState.turbidityNtu.toFixed(1)} NTU) — potable relay interlock cleared`,
-      );
-    }
-    prevShutoffRef.current = isShutoff;
-  }, [appendEvent, simState.ntuThreshold, simState.turbidityNtu]);
+  const handleSelectPreset = useCallback((preset: CameraPresetId) => {
+    setCameraPreset(preset);
+    setCameraTrigger((n) => n + 1);
+  }, []);
 
-  // Live telemetry sampling + hydraulic simulation tick when on non-3D tabs (so IoT Controller updates smoothly)
-  const simRef = useRef(simState);
-  simRef.current = simState;
+  const handleJumpTo3D = useCallback(
+    (preset: CameraPresetId, comp?: ComponentId, openDoors?: boolean) => {
+      setActiveTab('3d');
+      setCameraPreset(preset);
+      setCameraTrigger((n) => n + 1);
+      setSelectedComponent(comp ?? null);
+      if (typeof openDoors === 'boolean') {
+        setSim((prev) => ({ ...prev, doorsOpen: openDoors }));
+      }
+    },
+    []
+  );
+
+  const handleDownloadPptx = async () => {
+    setExportingPptx(true);
+    try {
+      await exportDefensePptx(sim);
+    } finally {
+      setExportingPptx(false);
+    }
+  };
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      const st = simRef.current;
-      const limit = st.ntuThreshold ?? 5.0;
-      const hasWater = st.waterLevel > 0.025;
-      const shutoff = st.turbidityNtu > limit;
-      const potableActive = st.potableTapOpen && hasWater && !shutoff;
-      const utilityActive = st.utilityTapOpen && hasWater;
-      const currentFlow = potableActive ? 4.1 : 0.0;
+      setSim((prev) => {
+        let { rawLevel, cleanLevel, totalLiters, batteryPct } = prev;
+        const isSafeClarity = prev.turbidityNtu <= THESIS_INFO.protocol.maxTurbidityNtu;
 
-      setTelemetryHistory((prev) => [
-        ...prev.slice(-23),
-        {
-          time: nowTimeStr(),
-          ntu: st.turbidityNtu,
-          flowLpm: currentFlow,
-        },
-      ]);
-
-      // Advance simulated drum water & NVS total liters while viewing IoT Controller (Viewport3D ticks when activeTab === 'model')
-      if (activeTab !== 'model') {
-        let deltaWater = 0;
-        let litersDelta = 0;
-        if (st.rainActive) deltaWater += 0.02;
-        if (utilityActive) deltaWater -= 0.012;
-        if (potableActive) {
-          deltaWater -= 0.01;
-          litersDelta = 0.5;
+        if (prev.rainActive) {
+          rawLevel = Math.min(0.96, rawLevel + 0.012);
         }
-        if (deltaWater !== 0 || litersDelta !== 0) {
-          setSimState((prev) => ({
-            ...prev,
-            waterLevel: Math.min(0.95, Math.max(0.02, prev.waterLevel + deltaWater)),
-            totalLiters: prev.totalLiters + litersDelta,
-          }));
+
+        if (prev.filtrationActive && isSafeClarity && rawLevel > 0.05 && cleanLevel < 0.96) {
+          const transfer = 0.006;
+          rawLevel = Math.max(0.04, rawLevel - transfer);
+          cleanLevel = Math.min(0.96, cleanLevel + transfer);
+          totalLiters = Math.min(1000, totalLiters + 0.27);
         }
-      }
-    }, 1500);
-    return () => window.clearInterval(timer);
-  }, [activeTab]);
 
-  // Keyboard shortcut: 'H' toggles HUD dock on 3D view, 'Escape' closes inspector or modal
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        return;
-      }
-      if (e.key === 'h' || e.key === 'H') {
-        if (activeTab === 'model') {
-          setDockCollapsed((prev) => !prev);
+        if (prev.utilityTapOpen && cleanLevel > 0.03) {
+          cleanLevel = Math.max(0.02, cleanLevel - 0.011);
         }
-      } else if (e.key === 'Escape') {
-        if (specsModalOpen) {
-          setSpecsModalOpen(false);
-        } else {
-          setSimState((prev) => ({ ...prev, selectedComponent: null }));
+
+        if (prev.powerMode === 'solar' && !prev.rainActive) {
+          batteryPct = Math.min(100, batteryPct + 0.25);
+        } else if (prev.powerMode === 'ac') {
+          batteryPct = Math.min(100, batteryPct + 0.4);
+        } else if (prev.filtrationActive && isSafeClarity) {
+          batteryPct = Math.max(15, batteryPct - 0.18);
         }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, specsModalOpen]);
 
-  const handleSelectCamera = useCallback((preset: CameraPresetId) => {
-    setSimState((prev) => ({
-      ...prev,
-      cameraPreset: preset,
-      coversOpen: preset === 'filters' ? true : prev.coversOpen,
-      rearHatchOpen: preset === 'rear-cord' ? true : prev.rearHatchOpen,
-      cameraRequestNonce: prev.cameraRequestNonce + 1,
-    }));
-  }, []);
-
-  const handleSelectComponent = useCallback((id: ComponentId | null) => {
-    setSimState((prev) => ({
-      ...prev,
-      selectedComponent: id,
-    }));
-  }, []);
-
-  const handleJumpToComponent = useCallback((id: ComponentId) => {
-    const spec = COMPONENT_SPECS[id];
-    setActiveTab('model');
-    setDockCollapsed(false);
-    setSimState((prev) => ({
-      ...prev,
-      selectedComponent: id,
-      coversOpen: INTERIOR_IDS.has(id) && id !== 'ac-reel' ? true : prev.coversOpen,
-      rearHatchOpen: id === 'ac-reel' ? true : prev.rearHatchOpen,
-      cameraPreset: spec.cameraPreset,
-      cameraRequestNonce: prev.cameraRequestNonce + 1,
-    }));
-  }, []);
-
-  const handleWaterLevelStep = useCallback((delta: number) => {
-    setSimState((prev) => {
-      const next = Math.min(0.95, Math.max(0.02, prev.waterLevel + delta));
-      if (Math.abs(next - prev.waterLevel) < 0.0001) return prev;
-      return { ...prev, waterLevel: next };
-    });
-  }, []);
-
-  const handleFilteredVolumeStep = useCallback((litersDelta: number) => {
-    setSimState((prev) => ({
-      ...prev,
-      totalLiters: prev.totalLiters + litersDelta,
-    }));
-  }, []);
-
-  const handleTogglePotableTap = useCallback(() => {
-    setSimState((prev) => {
-      const next = !prev.potableTapOpen;
-      appendEvent(
-        'Actuator',
-        next
-          ? 'Potable Relay Ch.1 (SEAFLO pump) & Ch.2 (12V N/C solenoid) energized'
-          : 'Potable Relay Ch.1 & Ch.2 de-energized',
-      );
-      return { ...prev, potableTapOpen: next };
-    });
-  }, [appendEvent]);
-
-  const handleToggleUtilityTap = useCallback(() => {
-    setSimState((prev) => {
-      const next = !prev.utilityTapOpen;
-      appendEvent(
-        'Actuator',
-        next ? 'Non-potable utility outlet opened (gravity)' : 'Non-potable utility outlet closed',
-      );
-      return { ...prev, utilityTapOpen: next };
-    });
-  }, [appendEvent]);
-
-  const handleToggleRain = useCallback(() => {
-    setSimState((prev) => {
-      const next = !prev.rainActive;
-      appendEvent(
-        'Actuator',
-        next ? 'Rainwater intake simulation started' : 'Rainwater intake simulation stopped',
-      );
-      return { ...prev, rainActive: next };
-    });
-  }, [appendEvent]);
-
-  const handleSetPowerMode = useCallback(
-    (mode: PowerSourceMode) => {
-      setSimState((prev) => {
-        if (prev.powerMode === mode) return prev;
-        appendEvent('Power', `Hybrid 12V power bus switched to ${mode}`);
-        return { ...prev, powerMode: mode };
+        if (
+          rawLevel === prev.rawLevel &&
+          cleanLevel === prev.cleanLevel &&
+          totalLiters === prev.totalLiters &&
+          batteryPct === prev.batteryPct
+        ) {
+          return prev;
+        }
+        return { ...prev, rawLevel, cleanLevel, totalLiters, batteryPct };
       });
-    },
-    [appendEvent],
-  );
+    }, 350);
 
-  const handleCyclePowerMode = useCallback(() => {
-    setSimState((prev) => {
-      const idx = POWER_CYCLE.indexOf(prev.powerMode);
-      const nextMode = POWER_CYCLE[(idx + 1) % POWER_CYCLE.length];
-      appendEvent('Power', `Hybrid 12V power bus switched to ${nextMode}`);
-      return { ...prev, powerMode: nextMode };
-    });
-  }, [appendEvent]);
-
-  const handleEmergencyStop = useCallback(() => {
-    setSimState((prev) => ({
-      ...prev,
-      potableTapOpen: false,
-      utilityTapOpen: false,
-    }));
-    appendEvent('Safety', 'Emergency Shutoff pressed — pump & solenoid relays de-energized');
-  }, [appendEvent]);
-
-  const handleResetFilterCounter = useCallback(() => {
-    setSimState((prev) => ({ ...prev, totalLiters: 0 }));
-    appendEvent('Hardware', 'ESP32 NVS filter life counter reset to 0 L');
-  }, [appendEvent]);
-
-  const handleRefillDrum = useCallback(() => {
-    setSimState((prev) => ({ ...prev, waterLevel: 0.85 }));
-    appendEvent('Actuator', '208L HDPE drum level set to 85% (177 L)');
-  }, [appendEvent]);
-
-  const handleSyncFromHardware = useCallback((patch: Partial<SimulationState>) => {
-    setSimState((prev) => ({ ...prev, ...patch }));
+    return () => window.clearInterval(timer);
   }, []);
+
+  const inspectedSpec = selectedComponent ? COMPONENT_SPECS[selectedComponent] : null;
+  const isTurbidAlert = sim.turbidityNtu > THESIS_INFO.protocol.maxTurbidityNtu;
+
+  const navItems: { id: AppTab; label: string; icon: React.ElementType }[] = [
+    { id: '3d', label: '3D Prototype', icon: Box },
+    { id: 'deck', label: 'Defense Deck', icon: Presentation },
+    { id: 'iot', label: 'IoT Monitor', icon: Activity },
+    { id: 'blueprint', label: 'Blueprint', icon: Ruler },
+    { id: 'budget', label: 'Budget & Plan', icon: FileSpreadsheet },
+  ];
 
   return (
-    <div
-      className={
-        activeTab === 'model'
-          ? 'h-screen overflow-hidden flex flex-col bg-[#f4f6f8] text-slate-900'
-          : 'min-h-screen flex flex-col bg-[#f4f6f8] text-slate-900'
-      }
-    >
-      {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-40 h-14 shrink-0 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-8">
-        {/* Zone 1: Single text element wordmark */}
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-100 text-slate-900">
+      <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-6 border-b border-slate-200 bg-white px-5">
         <button
-          type="button"
-          onClick={() => setActiveTab('controller')}
-          className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+          onClick={() => setActiveTab('3d')}
+          className="flex shrink-0 items-center gap-2.5 text-left"
         >
-          SolarFilter 12V
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 font-mono text-xs font-extrabold text-sky-400">
+            RH
+          </span>
+          <div className="leading-none">
+            <span className="block text-sm font-extrabold tracking-tight text-slate-900">
+              {THESIS_INFO.shortName}
+            </span>
+            <span className="mt-0.5 hidden xl:block text-[10px] font-medium text-slate-500">
+              Non-Potable Rainwater Collector · STI Legazpi
+            </span>
+          </div>
         </button>
 
-        {/* Zone 2: 5 clean single-line text navigation links */}
-        <nav aria-label="Primary navigation" className="flex items-center gap-6 overflow-x-auto">
-          {NAV_ITEMS.map((item) => {
+        <nav className="flex items-center gap-6 overflow-x-auto no-scrollbar" aria-label="Primary">
+          {navItems.map((item) => {
+            const Icon = item.icon;
             const active = activeTab === item.id;
             return (
               <button
                 key={item.id}
-                type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`relative py-4 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active ? 'text-slate-950' : 'text-slate-500 hover:text-slate-900'
+                className={`relative flex h-14 shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold transition-colors ${
+                  active ? 'text-sky-700' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {item.label}
+                <Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
                 {active && (
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-slate-900" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-sky-600" />
                 )}
               </button>
             );
           })}
         </nav>
 
-        {/* Zone 3: 1 primary CTA button */}
-        <div className="shrink-0">
-          <button
-            type="button"
-            onClick={() => setSpecsModalOpen(true)}
-            className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Thesis Specs
-          </button>
-        </div>
+        <button
+          onClick={handleDownloadPptx}
+          disabled={exportingPptx}
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 transition-colors"
+        >
+          <Download className="h-3.5 w-3.5" />
+          <span>{exportingPptx ? 'Rendering .PPTX...' : 'Export .PPTX'}</span>
+        </button>
       </header>
 
-      {/* Main Content */}
-      {activeTab === 'model' ? (
-        <main className="relative flex-1 min-h-0 w-full overflow-hidden">
-          <Viewport3D
-            simState={simState}
-            onSelectComponent={handleSelectComponent}
-            onWaterLevelStep={handleWaterLevelStep}
-            onFilteredVolumeStep={handleFilteredVolumeStep}
-          />
+      <main className="relative flex-1 min-h-0 overflow-hidden">
+        {activeTab === '3d' && (
+          <div className="relative h-full w-full">
+            <Viewport3D
+              sim={sim}
+              cameraPreset={cameraPreset}
+              cameraTrigger={cameraTrigger}
+              selectedComponent={selectedComponent}
+              onSelectComponent={setSelectedComponent}
+            />
 
-          {/* Quiet Top-Left Minimal Spec Header */}
-          {!dockCollapsed && (
-            <div className="pointer-events-none absolute top-4 left-6 z-20 max-w-lg">
-              <h1 className="font-display text-lg font-bold tracking-tight text-slate-900">
-                3D Physical Prototype · Synced to IoT Controller
-              </h1>
-              <p className="text-xs text-slate-600 mt-0.5">
-                Ø1.56m Funnel Umbrella · 360° Revolving Solar · 20L Blackout Jug · Rear 5m AC Cord Reel
-              </p>
-              <p className="text-[11px] text-slate-500 mt-1">
-                Controls toggled in IoT Controller mirror live on this 3D model
-              </p>
+            <div className="pointer-events-none absolute left-4 top-4 z-10 flex flex-col gap-2">
+              <div className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50/95 px-3 py-1.5 text-[11px] font-bold text-amber-900 shadow-sm">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                <span>3-TIER VERTICAL TOWER · BLUE TARP CATCHER · WEATHERPROOF BOXES · SEPARATE 50W SOLAR</span>
+              </div>
+
+              {isTurbidAlert && (
+                <div className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-red-300 bg-red-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm">
+                  <span>FAIL-SAFE TRIGGERED: {sim.turbidityNtu.toFixed(1)} NTU &gt; 5.0 NTU · SOLENOID CLOSED</span>
+                </div>
+              )}
             </div>
-          )}
 
-          {/* Unified Collapsible Bottom Control Dock */}
-          <ControlDock
-            simState={simState}
-            collapsed={dockCollapsed}
-            onToggleCollapsed={() => setDockCollapsed((prev) => !prev)}
-            onChangeExploded={(v) => setSimState((prev) => ({ ...prev, exploded: v }))}
-            onToggleCoversOpen={() =>
-              setSimState((prev) => ({ ...prev, coversOpen: !prev.coversOpen }))
-            }
-            onToggleRearHatch={() =>
-              setSimState((prev) => {
-                const nextOpen = !prev.rearHatchOpen;
-                appendEvent(
-                  'Hardware',
-                  nextOpen
-                    ? 'Rear IP65 AC cord hatch opened — 5m retractable reel accessible'
-                    : 'Rear AC cord auto-rewound inside reel and IP65 hatch latched shut',
-                );
-                return {
-                  ...prev,
-                  rearHatchOpen: nextOpen,
-                  acCordExtended: nextOpen ? prev.acCordExtended : 0,
-                  cameraPreset: nextOpen ? 'rear-cord' : prev.cameraPreset,
-                  cameraRequestNonce: nextOpen
-                    ? prev.cameraRequestNonce + 1
-                    : prev.cameraRequestNonce,
-                };
-              })
-            }
-            onChangeAcCord={(v) =>
-              setSimState((prev) => ({
-                ...prev,
-                rearHatchOpen: v > 0 ? true : prev.rearHatchOpen,
-                acCordExtended: v,
-              }))
-            }
-            onToggleXray={() => setSimState((prev) => ({ ...prev, xray: !prev.xray }))}
-            onToggleUtilityTap={handleToggleUtilityTap}
-            onTogglePotableTap={handleTogglePotableTap}
-            onToggleRain={handleToggleRain}
-            onToggleSolarRevolve={() =>
-              setSimState((prev) => ({ ...prev, solarAutoRevolve: !prev.solarAutoRevolve }))
-            }
-            onChangeSolarAngle={(deg) =>
-              setSimState((prev) => ({
-                ...prev,
-                solarAutoRevolve: false,
-                solarAngle: deg,
-              }))
-            }
-            onChangeTurbidity={(v) => setSimState((prev) => ({ ...prev, turbidityNtu: v }))}
-            onCyclePowerMode={handleCyclePowerMode}
-            onSelectCamera={handleSelectCamera}
-            onClearSelected={() => handleSelectComponent(null)}
-          />
-        </main>
-      ) : (
-        <main className="flex-1 flex flex-col overflow-y-auto">
-          <div className="flex-1 pb-12">
-            {activeTab === 'controller' && (
-              <IoTControllerView
-                simState={simState}
-                ntuThreshold={simState.ntuThreshold ?? 5.0}
-                eventLog={eventLog}
-                telemetryHistory={telemetryHistory}
-                onChangeTurbidity={(v) => setSimState((prev) => ({ ...prev, turbidityNtu: v }))}
-                onChangeNtuThreshold={(limit) =>
-                  setSimState((prev) => ({ ...prev, ntuThreshold: limit }))
-                }
-                onTogglePotableTap={handleTogglePotableTap}
-                onToggleUtilityTap={handleToggleUtilityTap}
-                onToggleRain={handleToggleRain}
-                onSetPowerMode={handleSetPowerMode}
-                onRefillDrum={handleRefillDrum}
-                onResetFilterCounter={handleResetFilterCounter}
-                onEmergencyStop={handleEmergencyStop}
-                onClearLog={() => setEventLog([])}
-                onLogEvent={appendEvent}
-                onOpenPrototype={() => setActiveTab('model')}
-                onSyncFromHardware={handleSyncFromHardware}
-              />
+            {inspectedSpec && (
+              <aside className="absolute right-4 top-4 z-20 w-[min(92vw,340px)] max-h-[calc(100%-130px)] overflow-y-auto rounded-xl border border-slate-200 bg-white/95 p-4 shadow-xl">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-700">
+                      {inspectedSpec.figureRef} · {inspectedSpec.stage}
+                    </p>
+                    <h2 className="mt-1 text-sm font-bold text-slate-900 leading-snug">
+                      {inspectedSpec.name}
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => setSelectedComponent(null)}
+                    aria-label="Close inspector"
+                    className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <p className="mt-2.5 text-xs text-slate-600 leading-relaxed">
+                  {inspectedSpec.summary}
+                </p>
+
+                <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                  <p className="font-mono text-[10px] font-bold uppercase text-slate-500">
+                    Physical Material Look (PDF Match)
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-700 leading-relaxed">
+                    {inspectedSpec.materialsLook}
+                  </p>
+                </div>
+
+                <dl className="mt-3 divide-y divide-slate-100 text-xs">
+                  {inspectedSpec.specs.map((row) => (
+                    <div key={row.label} className="flex justify-between gap-3 py-2">
+                      <dt className="font-medium text-slate-500">{row.label}</dt>
+                      <dd className="text-right font-semibold text-slate-900">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 leading-relaxed">
+                  {inspectedSpec.notes}
+                </p>
+              </aside>
             )}
-            {activeTab === 'blueprint' && (
-              <BlueprintView
-                selectedComponent={simState.selectedComponent}
-                onSelectComponent={(id) => handleSelectComponent(id)}
-              />
-            )}
-            {activeTab === 'bom' && <BomView />}
-            {activeTab === 'guide' && <BuildGuideView />}
+
+            <ControlDock
+              sim={sim}
+              onUpdateSim={handleUpdateSim}
+              activePreset={cameraPreset}
+              onSelectPreset={handleSelectPreset}
+            />
           </div>
+        )}
 
-          <footer className="border-t border-slate-200 bg-white px-6 py-4 text-xs text-slate-500">
-            <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-4">
-              <span>
-                SolarFilter 12V · Hybrid Solar–Grid Dual-Outlet Rainwater Harvesting &amp; Filtration Station
-              </span>
-              <span>STI College Legazpi BS CpE Thesis · Barangay 25 - Lapu-Lapu</span>
-            </div>
-          </footer>
-        </main>
-      )}
+        {activeTab === 'deck' && (
+          <PresentationView
+            sim={sim}
+            onJumpTo3D={handleJumpTo3D}
+            onJumpToTab={(t) => setActiveTab(t)}
+          />
+        )}
 
-      {/* Thesis Subsystem Index Modal */}
-      <SketchCompareModal
-        open={specsModalOpen}
-        onClose={() => setSpecsModalOpen(false)}
-        onJumpToComponent={handleJumpToComponent}
-      />
+        {activeTab === 'iot' && (
+          <IoTControllerView sim={sim} onUpdateSim={handleUpdateSim} />
+        )}
+
+        {activeTab === 'blueprint' && <BlueprintView />}
+
+        {activeTab === 'budget' && <BomView />}
+      </main>
     </div>
   );
 }
+
+export default App;

@@ -1,704 +1,868 @@
 export type ComponentId =
-  | 'mesh'
-  | 'drum'
-  | 'funnel'
-  | 'cabinet'
-  | 'utility-tap'
-  | 'potable-tap'
+  | 'catchment'
+  | 'enclosure'
+  | 'raw-tank'
+  | 'clean-tank'
   | 'filters'
-  | 'reserve-jug'
   | 'pump'
-  | 'smart-control'
+  | 'sensors-valve'
+  | 'smart-box'
   | 'power-bay'
-  | 'ac-reel'
   | 'solar';
 
 export type CameraPresetId =
   | 'overview'
-  | 'mesh'
-  | 'funnel'
+  | 'umbrella'
+  | 'interior'
   | 'filters'
-  | 'rear-cord'
-  | 'smart'
-  | 'taps';
-
-export type PowerSourceMode = 'hybrid-solar' | 'battery-only' | 'ac-grid';
-
-export interface CameraPreset {
-  id: CameraPresetId;
-  label: string;
-  position: [number, number, number];
-  target: [number, number, number];
-}
+  | 'power'
+  | 'solar';
 
 export interface ComponentSpec {
   id: ComponentId;
   name: string;
-  subsystem:
-    | 'Intake & Storage'
-    | 'Modular Filtration'
-    | 'Smart Monitoring (ESP32)'
-    | 'Hybrid Solar-AC Power'
-    | 'Enclosed Mobile Cabinet';
-  sketchLabel: string;
+  shortName: string;
+  figureRef: string;
+  stage: string;
+  category:
+    | 'Catchment & Storage'
+    | 'Weatherproof Housing'
+    | 'Filtration & Flow'
+    | 'Smart Monitoring'
+    | 'Hybrid Solar-AC Power';
   summary: string;
+  materialsLook: string;
+  dimensions: string;
   specs: { label: string; value: string }[];
-  maintenance: string;
-  cameraPreset: CameraPresetId;
+  notes: string;
 }
 
 export interface BomItem {
   id: string;
-  scope: 'thesis' | 'enclosure-addon';
-  category:
-    | 'Filtration Stages'
-    | 'Smart Sensors & ESP32'
-    | 'Hybrid Solar-AC & Battery'
-    | 'Cabinet, V-Funnel & Mobility'
-    | 'Lab Testing';
+  itemNo: number;
+  figureRef: string;
+  category: 'Filtration & Plumbing' | 'Smart Control & Sensing' | 'Hybrid Solar-AC Power' | 'Storage, Frame & Lab';
   name: string;
-  specification: string;
-  qty: number;
-  unit: string;
-  estPricePhp: number;
+  spec: string;
+  qtyLabel: string;
+  minPricePhp: number;
+  maxPricePhp: number;
   notes: string;
 }
 
-export interface BuildStep {
-  number: string;
-  weeks: string;
-  title: string;
-  summary: string;
-  instructions: string[];
-  criticalNote: string;
+export interface ActivityMonth {
+  month: number;
+  phase: string;
+  lead: string;
+  deliverable: string;
+  tasks: string[];
 }
 
-export const CAMERA_PRESETS: CameraPreset[] = [
+export interface TeamMember {
+  name: string;
+  role: string;
+  scope: string;
+}
+
+export const THESIS_INFO = {
+  shortName: 'HYBRID RAIN-HARVEST',
+  subtitle: 'Non-Potable Domestic Rainwater Collector · STI College Legazpi',
+  fullTitle:
+    'Design and Development of a Hybrid Solar-AC Powered Rainwater Harvesting and Multi-Stage Filtration System with Smart Digital Monitoring and Alert System for Non Potable Domestic Use',
+  institution: 'STI College Legazpi',
+  degree: 'Bachelor of Science in Computer Engineering',
+  date: 'December 3, 2026',
+  site: 'Barangay 25 - Lapu-Lapu, Legazpi City, Albay',
+  policyBasis: 'Republic Act No. 6716 (1989) · DOH AO 2017-0010 & WHO Clarity Cutoff (≤ 5.0 NTU) · EPA 180.1 · CDC (2026)',
+  adviser: 'Ralph Joseph Antones',
+  coordinator: 'Maria Diejhey B. Martinez, MIT',
+  panelists: ['Maria Diejhey B. Martinez, MIT (Lead Panelist)', 'Harly M. Napay', 'Keith Alden Espinosa'],
+  useClass:
+    'Strictly Non-Potable Low-Contact Domestic Use (Toilet Flushing & Low-Contact Cleaning ONLY — NOT for Drinking, Cooking, Bathing, or Dishwashing)',
+  pdfBudgetEnvelope: { min: 14300, max: 29935 },
+  footprint: {
+    cabinetLabel: '0.96 m W × 0.58 m D × 2.52 m H (3-Tier Tower + 10° Shed Roof + 1.44 m Blue Tarp Catcher)',
+    solarLabel: 'Separate 50W PV Stand (0.72 m × 0.56 m, linked via MC4 U-drip loop)',
+    label: '0.96 m × 0.58 m 3-Tier Tower + Separate 50W Solar Stand',
+  },
+  climate: {
+    annualRainfallMm: 3593.1,
+    rainyDaysPerYear: 195,
+    climateType: 'PAGASA Type II (No True Dry Season)',
+    peakMonths: 'Oct (321.9 mm) · Nov (450.3 mm) · Dec (642.0 mm, 22d) · Jan (346.5 mm)',
+    driestMonth: 'April (152.0 mm across 12 rainy days)',
+    driestMonthMm: 152.0,
+    driestMonthRainyDays: 12,
+    wettestMonth: 'December (642.0 mm across 22 rainy days)',
+    yearRoundProof:
+      'April (the driest month) still averages 152.0 mm across 12 rainy days, proving there is no true dry season and supporting continuous year-round harvesting.',
+    citation:
+      'Philippine Atmospheric, Geophysical and Astronomical Services Administration. (n.d.). Climatological normals: Legaspi City, Albay (Period: 1991–2020) [Data set]. Climatology and Agrometeorology Division, Department of Science and Technology.',
+    cloudCover: 'Type II climate with frequent rain & overcast days (justifies Hybrid Solar + AC)',
+    powerOutages90d: 'Battery backup handles occasional grid-outage overlap (20.6% often/sometimes)',
+  },
+  survey: {
+    residents: 2163,
+    households: 333,
+    barangayLeader: 'Hon. Ma. Karren Canon Valdez (Dec 1, 2026)',
+    sampleSize: 63,
+    pipedWaterPct: 87.3,
+    pipedWaterCount: 55,
+    frequentInterruptionsPct: 82.5,
+    frequentInterruptionsCount: 52,
+    dailyOutagePct: 54.0,
+    dailyOutageCount: 34,
+    severalTimesWeekPct: 28.6,
+    severalTimesWeekCount: 18,
+    durationUnder6hPct: 41.3,
+    duration6to12hPct: 36.5,
+    durationOver1DayPct: 12.7,
+    overlapOftenPct: 3.2,
+    overlapOftenCount: 2,
+    overlapSometimesPct: 17.5,
+    overlapSometimesCount: 11,
+    overlapTotalPct: 20.6,
+    overlapRarelyPct: 61.9,
+    storeBucketsPct: 98.4,
+    storeBucketsCount: 62,
+    alreadyCollectRainPct: 15.9,
+    alreadyCollectRainCount: 10,
+    nonUseRainPct: 84.1,
+    addedExpensePct: 25.4,
+    addedExpenseCount: 16,
+    avgAffectedChores: 3.90,
+    avgCopingStrategies: 1.43,
+    chores: [
+      { label: 'Toilet Flushing & Cleaning', count: 63, total: 63, pct: 100.0 },
+      { label: 'Dishwashing & Kitchen', count: 62, total: 63, pct: 98.4 },
+      { label: 'Laundry', count: 61, total: 63, pct: 96.8 },
+      { label: 'Bathing & Hygiene', count: 60, total: 63, pct: 95.2 },
+    ],
+    barriers: [
+      { label: 'Dirty / Cloudy Rainwater', count: 21, pct: 33.3 },
+      { label: 'Inadequate Catchment / Storage', count: 20, pct: 31.7 },
+      { label: 'Unfamiliarity / No Filters', count: 12, pct: 19.0 },
+    ],
+  },
+  protocol: {
+    maxTurbidityNtu: 5.0,
+    filterLimitLiters: 1000,
+    tankCapacityEachL: 45,
+    totalStorageL: 90,
+    nominalVoltageV: 12,
+    batteryAh: 12,
+    solarWatts: 50,
+    acAdapterAmps: 10,
+  },
+  team: [
+    {
+      name: 'Ramon Elleri Banzuela',
+      role: 'Mechanical & Plumbing Lead',
+      scope: 'Assembles catchment, first-flush diversion, dual 45L tanks, 4-stage filter rack, pump, solenoid valve, and leak-free weatherproof enclosure.',
+    },
+    {
+      name: 'Ren Ronan Grabillo',
+      role: 'Power & Electronics Lead',
+      scope: 'Integrates the 50W solar panel stand, 12V solar charge controller, Motolite 12V 12Ah battery, ZJW 12V 10A AC adapter, bucks, relays, and fuses.',
+    },
+    {
+      name: 'Raphael Beringuela',
+      role: 'Firmware & Sensing Lead',
+      scope: 'Develops ESP32 C++ firmware in Arduino IDE for turbidity averaging, YF-S201 flow counting, 5.0 NTU relay cutoff, NVS 1,000 L memory, and 16×2 LCD.',
+    },
+    {
+      name: 'Dainielle Fredrick L. Llamasares',
+      role: 'Testing & Documentation Lead',
+      scope: 'Coordinates paired turbidity & power backup trials, consolidates survey & nephelometer results, and leads manuscript & defense materials.',
+    },
+  ] as TeamMember[],
+};
+
+export interface MonthlyRainfall {
+  month: string;
+  mm: number;
+  days: number;
+}
+
+// Exact Appendix B: Legaspi City Rainfall Normals (PAGASA 1991–2020)
+export const MONTHLY_RAINFALL: MonthlyRainfall[] = [
+  { month: 'Jan', mm: 346.5, days: 18 },
+  { month: 'Feb', mm: 251.0, days: 13 },
+  { month: 'Mar', mm: 232.1, days: 14 },
+  { month: 'Apr', mm: 152.0, days: 12 },
+  { month: 'May', mm: 197.9, days: 13 },
+  { month: 'Jun', mm: 215.9, days: 14 },
+  { month: 'Jul', mm: 281.1, days: 18 },
+  { month: 'Aug', mm: 222.5, days: 16 },
+  { month: 'Sep', mm: 279.9, days: 17 },
+  { month: 'Oct', mm: 321.9, days: 18 },
+  { month: 'Nov', mm: 450.3, days: 20 },
+  { month: 'Dec', mm: 642.0, days: 22 },
+];
+
+export const SPECIFIC_OBJECTIVES = [
   {
-    id: 'overview',
-    label: 'Overview',
-    position: [4.15, 3.05, 4.95],
-    target: [0.12, 1.72, 0],
+    num: '01',
+    title: 'Catchment & Two-Tank Setup',
+    cue: 'Open blue catchment + first-flush + separate 45L raw & clean tanks',
   },
   {
-    id: 'mesh',
-    label: 'Funnel & Solar',
-    position: [2.1, 4.02, 2.5],
-    target: [0.1, 3.02, 0],
+    num: '02',
+    title: '4-Stage Filtration + 12V Pump',
+    cue: 'Pleated → 5 µm PP → SEAFLO 12V → CTO Carbon → 0.01 µm UF',
   },
   {
-    id: 'funnel',
-    label: 'V-Funnel',
-    position: [1.4, 2.32, 1.65],
-    target: [0, 1.98, 0],
+    num: '03',
+    title: 'Smart ESP32 Monitoring',
+    cue: '5.0 NTU N/C solenoid cutoff · 1,000 L NVS alert · 16×2 LCD',
   },
   {
-    id: 'filters',
-    label: 'Reserve & Filters',
-    position: [0.15, 1.18, 2.38],
-    target: [0, 1.12, 0.05],
+    num: '04',
+    title: 'Hybrid Solar–AC + Backup',
+    cue: '50W PV + 12V SCC + Motolite 12V 12Ah + ZJW 12V 10A AC',
   },
   {
-    id: 'rear-cord',
-    label: 'Rear AC Reel',
-    position: [-1.55, 1.38, -2.95],
-    target: [0, 0.52, -0.78],
-  },
-  {
-    id: 'smart',
-    label: 'LCD & Power',
-    position: [1.9, 1.75, 2.65],
-    target: [0.25, 1.38, 0.08],
-  },
-  {
-    id: 'taps',
-    label: 'Side Faucets',
-    position: [-2.05, 1.24, 2.35],
-    target: [0, 0.94, 0.12],
+    num: '05',
+    title: 'Prototype Performance Trials',
+    cue: 'Paired turbidity %, flow error, valve cutoff & outage runtime',
   },
 ];
 
-export const COMPONENT_SPECS: Record<ComponentId, ComponentSpec> = {
-  mesh: {
-    id: 'mesh',
-    name: 'Inverted-Umbrella Catchment Funnel & 400 µm Mesh Screen',
-    subsystem: 'Intake & Storage',
-    sketchLabel: 'funnel umbrella + 400µm mesh',
-    summary:
-      'Wide Ø1.56 m inverted-umbrella stainless rainwater catchment funnel clamped onto the 208L drum rim with 8 structural umbrella ribs—multiplying direct rainfall capture by 4.3×. A removable crowned 400 µm (40-mesh) 304 stainless debris screen sits across the umbrella rim with a center lift knob so leaves blow off the outer edge while filtered rainwater funnels straight into the drum through a secondary throat strainer.',
-    specs: [
-      { label: 'Umbrella Catchment', value: 'Ø1.56 m (1.91 m² · 4.3× Drum Area)' },
-      { label: 'Integrated Mesh', value: 'Removable 400 µm (40-Mesh 304 SS)' },
-      { label: 'Self-Shedding Pitch', value: '6.5° Crowned Canopy + 8 SS Ribs' },
-      { label: 'Secondary Barrier', value: '400 µm Throat Basket Strainer' },
-    ],
-    maintenance: 'Lift the crowned umbrella mesh canopy by its center handle to shake off leaves weekly and rinse monthly.',
-    cameraPreset: 'mesh',
+export const EVALUATION_METRICS = [
+  {
+    area: 'Clarity Reduction',
+    metric: '[(Raw − Filtered) / Raw] × 100',
+    method: 'Matched raw vs. filtered trials verified with EPA Method 180.1 calibrated nephelometer',
   },
-  drum: {
-    id: 'drum',
-    name: '208L Food-Grade Rainwater Drum',
-    subsystem: 'Intake & Storage',
-    sketchLabel: 'drum',
-    summary:
-      'Opaque UV-stabilized blue HDPE reservoir (55 gal / 208L) mounted directly atop the enclosed steel cabinet. Houses the internal 35° V-shaped full-drain funnel cone and a screened 1-1/4" side overflow elbow.',
-    specs: [
-      { label: 'Capacity', value: '208 L (55 US Gallons)' },
-      { label: 'Material', value: 'Food-Grade UV-Stabilized HDPE' },
-      { label: 'Full Load Weight', value: '~220 kg (Supported by Steel Frame)' },
-      { label: 'Overflow Port', value: '1-1/4" Screened 90° Elbow' },
-    ],
-    maintenance: 'Rinse drum walls and V-funnel slope every 6 months via the center drain tee.',
-    cameraPreset: 'overview',
+  {
+    area: '5.0 NTU Cutoff & Valve',
+    metric: 'Below / At / Above 5.0 NTU',
+    method: 'Confirm N/C solenoid opens ≤5.0 NTU and stays closed on >5.0 NTU, invalid signal, or power loss',
   },
-  funnel: {
-    id: 'funnel',
-    name: 'Internal 35° V-Shaped Full-Drain Funnel',
-    subsystem: 'Intake & Storage',
-    sketchLabel: 'internal V-funnel',
-    summary:
-      'Steep 35° conical V-bottom liner sealed flush inside the lower drum with food-grade silicone. Directs 100% of collected rainwater into a single bottom-center 3/4" brass apex bulkhead and tee manifold so zero stagnant water is left behind.',
-    specs: [
-      { label: 'Cone Slope Angle', value: '35° Full-Drain V-Profile' },
-      { label: 'Dead Water Volume', value: '0.0 L (100% Drainable)' },
-      { label: 'Material', value: 'Food-Grade 304 SS / HDPE Cone' },
-      { label: 'Apex Outlet', value: 'Center 3/4" Brass Bulkhead + Tee' },
-    ],
-    maintenance: 'Self-scouring during normal drawdown; flush center tee twice a year.',
-    cameraPreset: 'funnel',
+  {
+    area: 'Flow & 1,000 L NVS Alert',
+    metric: 'Flowmeter % Error & Reset',
+    method: 'Compare YF-S201 pulses vs. measured volume; test 1,000 L alert persistence across power cycles',
   },
-  cabinet: {
-    id: 'cabinet',
-    name: 'Cylindrical Dispenser Body & 360° Conical Rain Skirt',
-    subsystem: 'Enclosed Mobile Cabinet',
-    sketchLabel: 'cylindrical body + 360° rain skirt',
-    summary:
-      'Extended Ø0.84 m × 1.66 m rolled sheet-metal cylindrical water-dispenser tower replacing bulky rectangular box walls, lengthened to house a dedicated internal 20L blackout drinking water reserve jug directly above the right faucet alongside the modular filters and battery bay. Encircled at the top by a continuous 360° conical 24° rain-shedding roof skirt sealed to the drum wall (0 cm² flat top) so zero rain stays stagnant while the LCD, sight-glass window, both faucets, and drip trays stay fully sheltered.',
-    specs: [
-      { label: 'Extended Cylinder', value: 'Ø0.84 m × 1.66 m Rolled Sheet Metal' },
-      { label: 'Internal Reserve Bay', value: 'Fits 20L Gravity Drinking Reserve Jug' },
-      { label: '360° Conical Skirt', value: 'Ø1.52 m · 24° Slope (0 cm² Flat Top)' },
-      { label: 'Front Sight-Glass', value: 'Polycarbonate Blackout Reserve Gauge' },
-    ],
-    maintenance: 'Lock front caster brakes before filling; wipe drip trays and inspect drum EPDM collar every 6 months.',
-    cameraPreset: 'overview',
+  {
+    area: 'Hybrid Power Continuity',
+    metric: 'Transfer & Battery Runtime',
+    method: 'Test AC grid, Solar+Battery, and Battery-Only under pump load; log resets & delivered liters',
   },
-  'utility-tap': {
-    id: 'utility-tap',
-    name: 'Left Cover Tap — NOT FOR DRINKING (Washing Only)',
-    subsystem: 'Enclosed Mobile Cabinet',
-    sketchLabel: 'for washing hands/and other stuff',
-    summary:
-      'Ergonomic waist-height 3/4" brass bibcock mounted through the left thin sheet-metal cover with a stainless drip tray underneath and a permanent amber "NOT FOR DRINKING — WASHING HANDS & UTILITY ONLY" metal signage plate bolted directly above it. Gravity-fed through the 20–50 µm pleated polyester pre-filter.',
-    specs: [
-      { label: 'Safety Signage', value: 'NOT FOR DRINKING · Washing Only' },
-      { label: 'Mounting', value: 'Left Cover + Stainless Drip Tray' },
-      { label: 'Pre-Filter', value: '20–50 µm Reusable Pleated Polyester' },
-      { label: 'Feed Method', value: 'Gravity Head (0 W Power Draw)' },
-    ],
-    maintenance: 'Rinse the reusable pleated polyester intake pre-filter cartridge every 2–4 weeks.',
-    cameraPreset: 'taps',
+];
+
+export interface AntiSeepageLayer {
+  step: number;
+  title: string;
+  target: string;
+  mechanism: string;
+  materials: string;
+}
+
+export const ANTI_SEEPAGE_LAYERS: AntiSeepageLayer[] = [
+  {
+    step: 1,
+    title: 'Pitched Shed Roof & Open-Cradle Tank 1 Stand',
+    target: 'Middle Cabinet Roof (Beside Tank 1) & ⚡ Bay Top',
+    mechanism:
+      'A 10° overhanging corrugated metal shed roof slopes away from the elevated open-frame Tank 1 cradle—eliminating any flat ledge or hanging lip where rain could pool beside the rainwater gallon while shielding the electronics below.',
+    materials: 'Corrugated GI / coated metal shed roof + gable infill + open steel Tank 1 cradle',
   },
-  'potable-tap': {
-    id: 'potable-tap',
-    name: 'Right Cover Tap — POTABLE WATER (Safe for Drinking)',
-    subsystem: 'Enclosed Mobile Cabinet',
-    sketchLabel: 'potable water',
-    summary:
-      'Brushed 304 stainless gooseneck drinking faucet mounted at dispenser height on the right thin metal cover above a stainless cup/jug drip tray, clearly marked with a blue "POTABLE WATER — SAFE FOR DRINKING" metal plate. Protected by the ESP32-controlled 12V N/C solenoid that shuts off above 5.0 NTU.',
-    specs: [
-      { label: 'Safety Signage', value: 'POTABLE WATER · Safe for Drinking' },
-      { label: 'Mounting', value: 'Right Cover + Stainless Drip Tray' },
-      { label: 'Safety Interlock', value: '12V N/C Solenoid Cutoff > 5.0 NTU' },
-      { label: 'Output Flow', value: '3.8 – 4.5 L/min via 3/8" PE Tubing' },
-    ],
-    maintenance: 'Sanitize stainless aerator quarterly; empty and rinse drip tray weekly.',
-    cameraPreset: 'taps',
+  {
+    step: 2,
+    title: 'EPDM Rubber Perimeter Gasket & Compression Latches',
+    target: 'Middle Service Door & ⚡ Power Door Frames',
+    mechanism:
+      'Continuous 6 mm closed-cell EPDM weatherstripping compressed by stainless toggle latches blocks wind-driven rain from seeping through side and bottom door gaps.',
+    materials: '6 mm × 12 mm closed-cell EPDM foam seal strip + stainless toggle compression latches',
+  },
+  {
+    step: 3,
+    title: 'Gasketed Bulkhead Collars & Silicone O-Rings',
+    target: 'Tank 1 Hose Entry & Cabinet Pipe Penetrations',
+    mechanism:
+      'All roof and floor pipe pass-throughs use threaded bulkhead compression fittings with twin rubber washers and neutral-cure silicone sealant instead of bare drilled holes.',
+    materials: '3/8" PVC/brass bulkhead fittings, EPDM O-rings, waterproof neutral-cure silicone',
+  },
+  {
+    step: 4,
+    title: 'IP68 Cable Glands & Bottom-Entry U-Drip Loops',
+    target: '50W Solar MC4 Umbilical & ZJW AC Input',
+    mechanism:
+      'Cables dip below the lower-side IP68 PG13.5 waterproof gland in a U-shaped gravity drip loop so rainwater tracking along the wire drops off safely before reaching the box.',
+    materials: 'IP68 PG13.5 nylon cable glands + strain-relief clamps + U-loop routing',
+  },
+  {
+    step: 5,
+    title: 'Raised Anti-Splash Plinth & Double-Sealed IP65 Core',
+    target: '⚡ Power Bay Floor, 16×2 LCD & ESP32 Electronics',
+    mechanism:
+      '⚡ Power Box rests on a 25 mm raised plinth to stop ground splash-back; ESP32/relays sit inside a secondary IP65 box; 16×2 LCD sits behind a silicone-sealed acrylic visor; micro weep hole drains any pipe condensation.',
+    materials: '25 mm rubber-footed plinth + IP65 ABS enclosure + clear gasketed acrylic LCD window',
+  },
+];
+
+export const CAMERA_PRESETS: Record<
+  CameraPresetId,
+  { label: string; position: [number, number, number]; target: [number, number, number] }
+> = {
+  overview: {
+    label: 'Full Setup',
+    position: [2.75, 1.88, 3.45],
+    target: [0.08, 1.24, 0.0],
+  },
+  umbrella: {
+    label: 'Blue Collector',
+    position: [-1.45, 2.95, 2.25],
+    target: [-0.46, 2.32, 0.0],
+  },
+  interior: {
+    label: 'Middle Filtration Box',
+    position: [-0.26, 1.08, 1.68],
+    target: [-0.26, 0.98, 0.04],
   },
   filters: {
-    id: 'filters',
-    name: 'Modular Quick-Connect Multi-Stage Filter Rail',
-    subsystem: 'Modular Filtration',
-    sketchLabel: 'filter (modular quick-connect)',
-    summary:
-      'Slide-out modular filtration rail inside the cabinet connected via food-grade PE tubing and push-to-connect quick fittings so every canister detaches cleanly in seconds. Follows the exact thesis barrier sequence: 20–50 µm Pleated Polyester → 10" 5 µm Spun PP → SEAFLO Pump → 10" Coconut Shell CTO Carbon → 10" 0.01 µm Hollow-Fiber UF Membrane.',
-    specs: [
-      { label: 'Intake Pre-Filter', value: '20–50 µm Reusable Pleated Polyester' },
-      { label: 'Stage 1 (Clear 10")', value: '5 µm Spun Polypropylene (PP) Fiber' },
-      { label: 'Stage 2 (Clear 10")', value: 'Coconut Shell Activated Carbon (CTO)' },
-      { label: 'Stage 3 (Inline 10")', value: '0.01 µm Hollow-Fiber UF Membrane' },
-    ],
-    maintenance: 'ESP32 tracks cumulative flow and triggers filter service alert at 1,000 L processed.',
-    cameraPreset: 'filters',
+    label: '2+Pump+2 Flow',
+    position: [-0.26, 1.02, 1.18],
+    target: [-0.26, 0.98, 0.06],
   },
-  'reserve-jug': {
-    id: 'reserve-jug',
-    name: 'Internal 20L Blackout Potable Water Reserve Jug',
-    subsystem: 'Modular Filtration',
-    sketchLabel: '20L blackout drinking jug',
-    summary:
-      'Food-grade 20L (5-gallon) clear polycarbonate drinking water reserve jug housed inside the extended cylindrical body on a stainless mid-shelf elevated directly above the right potable faucet. Automatically topped up with verified ≤ 5.0 NTU UF-filtered water via a mechanical float shutoff valve while power is available, so during total blackouts or dead-battery emergencies residents can still dispense 20 liters of safe drinking water purely by gravity (0 W).',
-    specs: [
-      { label: 'Blackout Capacity', value: '20 L (5 Gal) Safe Drinking Reserve' },
-      { label: 'Power-Out Dispense', value: '100% Gravity-Fed (0 W Needed)' },
-      { label: 'Inlet Protection', value: 'Post-UF + 5.0 NTU N/C Solenoid + Float' },
-      { label: 'Food-Grade Tank', value: 'BPA-Free Clear PET w/ Breather Vent' },
-    ],
-    maintenance: 'Sanitize the removable 20L jug with food-grade rinse every 3 months via quick-connect couplings.',
-    cameraPreset: 'filters',
-  },
-  pump: {
-    id: 'pump',
-    name: 'SEAFLO 21-Series 12V DC Diaphragm Pump',
-    subsystem: 'Modular Filtration',
-    sketchLabel: 'pump',
-    summary:
-      'Self-priming SEAFLO 21-Series 12V DC diaphragm pressure pump mounted on quick-release vibration isolators between Stage 1 (5 µm PP) and Stage 2 (CTO Carbon) to maintain steady hydraulic pressure through the carbon block and 0.01 µm UF membrane.',
-    specs: [
-      { label: 'Model', value: 'SEAFLO 21-Series 12V DC Diaphragm' },
-      { label: 'Flow Rate', value: '3.8 – 4.5 L/min (Auto Pressure Switch)' },
-      { label: 'Protection', value: 'Dedicated 5A Inline Pump Fuse + Relay' },
-      { label: 'Fittings', value: 'Modular 3/8" Quick-Connect Ports' },
-    ],
-    maintenance: 'Inspect intake pre-filter regularly so coarse grit never reaches the diaphragm valves.',
-    cameraPreset: 'filters',
-  },
-  'smart-control': {
-    id: 'smart-control',
-    name: 'ESP32 Smart Digital Monitoring & Safety Module',
-    subsystem: 'Smart Monitoring (ESP32)',
-    sketchLabel: 'ESP32 + LCD + sensors',
-    summary:
-      'Modular DIN-rail smart monitoring bay powered by a 12V-to-5V buck converter. The ESP32 polls the analog optical turbidity sensor and YF-S201 Hall-effect flow sensor every 500 ms, updates the front-cover 16×2 I2C LCD, tracks the 1,000 L filter replacement counter, and trips the 2-channel relay + N/C solenoid above 5.0 NTU.',
-    specs: [
-      { label: 'Controller & Power', value: 'ESP32 Dev Board + 12V→5V Buck (5V DC)' },
-      { label: 'Sensors (500 ms)', value: 'Optical Turbidity (NTU) + YF-S201 Flow' },
-      { label: 'Display Interface', value: 'Flush-Mount 16×2 I2C LCD on Front Cover' },
-      { label: 'Safety Automation', value: '2-Ch Relay + >5.0 NTU Shutoff + 1,000L Alert' },
-    ],
-    maintenance: 'Wipe optical turbidity sensor lens monthly and verify calibration against clear water.',
-    cameraPreset: 'smart',
-  },
-  'power-bay': {
-    id: 'power-bay',
-    name: 'Hybrid Solar-AC 12V Power & Battery Module',
-    subsystem: 'Hybrid Solar-AC Power',
-    sketchLabel: 'battery + hybrid AC/solar bay',
-    summary:
-      'Dual-input 12V DC modular power bay combining the 12V rechargeable battery, 12V solar charge controller, 12V step-down buck voltage regulator, and ZJW 12V 10A AC-to-DC power adapter brick (220V grid backup fed by the internal rear retractable AC reel) wired through a terminal block with 10A main and 5A pump inline fuses.',
-    specs: [
-      { label: 'Battery Storage', value: '12V DC Rechargeable Backup Battery' },
-      { label: 'Grid AC Backup', value: 'ZJW 12V 10A AC-to-DC Adapter (220V)' },
-      { label: 'Solar Regulation', value: '12V Solar Charge Controller + 12V Buck' },
-      { label: 'Circuit Fusing', value: '10A Main Fuse + 5A Pump Inline Fuse' },
-    ],
-    maintenance: 'Check terminal block tightness, DC jack seal, and 10A/5A fuses every 3 months.',
-    cameraPreset: 'smart',
-  },
-  'ac-reel': {
-    id: 'ac-reel',
-    name: 'Internal 5m Retractable AC Grid Cord Reel & Weatherproof Rear Hatch',
-    subsystem: 'Hybrid Solar-AC Power',
-    sketchLabel: 'rear vacuum-style retractable AC reel',
-    summary:
-      'Vacuum-cleaner-style spring-loaded automatic retractable 5 m (16 ft) 220V AC extension cord reel concealed completely inside the lower-rear bay behind a top-hinged IP65 rubber-gasketed hatch. Open the rear hatch to pull out the long grounded 3-prong cord and plug into any nearby wall outlet while moving the wheeled cart, then press the internal red rewind lever to zip the entire cord cleanly back inside before latching the hatch watertight.',
-    specs: [
-      { label: 'Retractable Reach', value: '5.0 m (16 ft) Heavy-Duty 16 AWG SJT' },
-      { label: 'Rewind Mechanism', value: 'Spring-Loaded Auto-Rewind + Brake Lever' },
-      { label: 'Rear Enclosure', value: 'Top-Hinged IP65 Gasketed Hatch (Recessed)' },
-      { label: 'Internal Grid Feed', value: 'Rotary Brush Hub → ZJW 12V 10A AC Brick' },
-    ],
-    maintenance: 'Wipe the cord dry before retracting; inspect the rear EPDM hatch seal every 6 months.',
-    cameraPreset: 'rear-cord',
+  power: {
+    label: 'Bottom Tank & ⚡ Bay',
+    position: [-0.22, 0.56, 1.56],
+    target: [-0.26, 0.36, 0.04],
   },
   solar: {
-    id: 'solar',
-    name: '360° Revolving 50W Solar Panel Ring & Counterweight Yoke',
-    subsystem: 'Hybrid Solar-AC Power',
-    sketchLabel: '360° revolving solar wing',
-    summary:
-      '50W 18V monocrystalline PV solar panel mounted on a stainless 360° slew-bearing collar encircling the drum neck right below the funnel umbrella. Reaches cleanly around the funnel on curved cantilever arms (balanced 180° opposite by an anodized counterweight pod & hand-turn lock grip) so the panel revolves 360° to track the sun all day without moving the heavy 220 kg drum—while its 24° tilted glass still slides rain runoff straight onto the umbrella mesh.',
-    specs: [
-      { label: 'Rated Output', value: '50W · 18V Monocrystalline PV' },
-      { label: 'Azimuth Tracking', value: '360° SS Slew Ring + Rotary Slip-Ring' },
-      { label: 'Balance & Lock', value: '180° Counterweight Pod + Brake Lever' },
-      { label: 'Dual-Use Runoff', value: '24° Drip Lip → Umbrella Funnel Mesh' },
-    ],
-    maintenance: 'Rotate to follow seasonal sun path; inspect stainless guide rollers and wipe PV glass monthly.',
-    cameraPreset: 'mesh',
+    label: 'Separate 50W Solar',
+    position: [1.65, 1.18, 1.72],
+    target: [0.92, 0.48, -0.02],
   },
 };
 
-export const BOM_ITEMS: BomItem[] = [
-  // === EXACT THESIS BUDGETARY ESTIMATE ITEMS (PAGES 20–21: TOTAL ₱11,448) ===
-  {
-    id: 'th-pump',
-    scope: 'thesis',
-    category: 'Filtration Stages',
-    name: 'SEAFLO 21-Series 12V DC Diaphragm Water Pump',
-    specification: 'Self-priming, 3.8–4.5 L/min, integrated automatic pressure switch',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 1431,
-    notes: 'Drives water smoothly through Stage 2 CTO carbon & Stage 3 UF membrane.',
+export const COMPONENT_SPECS: Record<ComponentId, ComponentSpec> = {
+  catchment: {
+    id: 'catchment',
+    name: '2-in-1 Blue Waterproof Tarp Rain Catcher Funnel & Corrugated Hose',
+    shortName: 'Blue Tarp Collector',
+    figureRef: 'Shopee Rain Catcher (₱323)',
+    stage: 'Top Tier · Open-Sky Catchment',
+    category: 'Catchment & Storage',
+    summary:
+      'Practical, off-the-shelf royal-blue waterproof tarp pyramidal rain catcher (₱323 Shopee unit) suspended on 4 corner tension arms out in the open sky, tapering to a mesh-screened central drain hub and vertical white corrugated flexible hose feeding directly into Tank 1 below.',
+    materialsLook:
+      'Royal-blue waterproof fabric square funnel held taut by 4 corner support arms/straps, black central drain coupler with 400 µm mesh insert, and long white corrugated flexible drain hose.',
+    dimensions: '1,440 mm × 1,440 mm wide blue tarp mouth (2.07 m² area) + corrugated hose',
+    specs: [
+      { label: 'Collector Type', value: 'Wide 2-in-1 Blue Waterproof Tarp Funnel w/ Hose' },
+      { label: 'Catchment Area', value: '1,440 mm × 1,440 mm (2.07 m² — high-yield capture)' },
+      { label: 'Debris Screen', value: 'Ø 300 mm 400 µm stainless mesh basket at center hub' },
+      { label: 'Feed Line', value: 'Vertical white corrugated flexible hose into Tank 1' },
+    ],
+    notes: 'Matches both your Shopee blue rain catcher reference and the top funnel-and-pipe layout in your pencil sketch.',
   },
-  {
-    id: 'th-prefilter',
-    scope: 'thesis',
-    category: 'Filtration Stages',
-    name: 'Pleated Polyester Sheet Reusable Pre-Filter Strainer',
-    specification: '20–50 micron washable pleated polyester intake cartridge',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 250,
-    notes: 'Captures coarse sediment, sand, and organic solids before pump/utility tap.',
+  enclosure: {
+    id: 'enclosure',
+    name: '3-Tier Compact Vertical Tower & Weatherproof Rain-Shield Cabinet',
+    shortName: 'Weatherproof Tower',
+    figureRef: '3-Tier Vertical Chassis',
+    stage: 'Structure & Weather Shield',
+    category: 'Weatherproof Housing',
+    summary:
+      'Compact 3-tier vertical steel tower with a 10° pitched corrugated shed roof above the middle filtration box and an elevated open-frame cradle holding Tank 1—so rainwater sheds smoothly off the roof with zero pooling beside the gallon while adding extra overhead protection for the electronics and ⚡ power bay.',
+    materialsLook:
+      'Powder-coated dark slate steel tower on 4 locking casters, 10° sloped corrugated metal shed roof with open steel Tank 1 cradle, light-grey middle cabinet with black EPDM door gasket & sealed 16×2 LCD, and lower raised ⚡ power box.',
+    dimensions: '960 mm W × 580 mm D × 2,520 mm H (incl. pitched roof & blue catcher)',
+    specs: [
+      { label: 'Pitched Shed Roof', value: '10° sloped overhanging corrugated metal (zero pooling beside Tank 1)' },
+      { label: 'Door Seals', value: '6 mm closed-cell EPDM gasket + compression latches' },
+      { label: 'Pipe & Wire Seals', value: 'Rubber-washer bulkheads + IP68 glands w/ U-drip loops' },
+      { label: 'Bottom Bay Protection', value: '25 mm raised anti-splash plinth + sloped cap + IP65 core' },
+    ],
+    notes: 'Open-frame cradle elevates Tank 1 cleanly over the sloped roof so rain runs straight off instead of pooling next to the gallon.',
   },
-  {
-    id: 'th-housings',
-    scope: 'thesis',
-    category: 'Filtration Stages',
-    name: '10-Inch Clear Filter Housings (3/8" Ports)',
-    specification: 'Transparent modular 10" canisters for quick visual fouling checks',
-    qty: 3,
-    unit: 'units',
-    estPricePhp: 939,
-    notes: 'Clip onto modular slide-out rail with push-to-connect 3/8" fittings.',
+  'raw-tank': {
+    id: 'raw-tank',
+    name: 'Tank 1 · Top-Left 45L White Raw Rainwater Barrel (Gravity Feed)',
+    shortName: 'Top Raw 45L Barrel',
+    figureRef: 'Fig. 19 (Upper Tank)',
+    stage: 'Tier 3 · Exposed Gravity Intake',
+    category: 'Catchment & Storage',
+    summary:
+      '45-liter white plastic barrel with white screw-on lid mounted on the upper-left deck directly beneath the blue tarp collector’s white corrugated hose, providing steady gravity pressure into Stage 1 inside the middle cabinet.',
+    materialsLook: 'Ribbed matte white HDPE 45L barrel with white screw cap receiving the white corrugated hose from the blue rain catcher.',
+    dimensions: 'Ø 360 mm × 500 mm H (45 L)',
+    specs: [
+      { label: 'Position', value: 'Top-Left Deck (directly under funnel hose)' },
+      { label: 'Capacity', value: '45 Liters (Unfiltered Screened Rainwater)' },
+      { label: 'Outlet', value: 'Bottom 3/8" bulkhead gravity drop to Middle Box' },
+      { label: 'Overflow', value: 'Screened side overflow barb prevents overfilling' },
+    ],
+    notes: 'Elevated placement uses free gravity to keep the Stage 1 & 2 housings primed before the SEAFLO 12V booster pump.',
   },
-  {
-    id: 'th-pp',
-    scope: 'thesis',
-    category: 'Filtration Stages',
-    name: '10-Inch 5-Micron Spun Polypropylene (PP) Fiber Filter',
-    specification: 'Stage 1 depth sediment cartridge (5 µm rating)',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 85,
-    notes: 'Protects the SEAFLO diaphragm pump and carbon block from fine silt.',
+  'clean-tank': {
+    id: 'clean-tank',
+    name: 'Tank 2 · Bottom-Left 45L Filtered Non-Potable Barrel & Utility Tap',
+    shortName: 'Bottom Clean 45L Barrel',
+    figureRef: 'Fig. 19 (Lower Tank)',
+    stage: 'Tier 1 · Verified ≤ 5.0 NTU Output',
+    category: 'Catchment & Storage',
+    summary:
+      'Matching 45-liter white plastic barrel seated in the bottom-left bay directly beneath the middle filtration box, receiving the swept white PE outlet hose from Stage 5 / 12V N/C solenoid right into its top cap, with a side brass faucet for household buckets.',
+    materialsLook: 'Ribbed white HDPE 45L barrel tucked under the filtration cabinet on the left side, next to the ⚡ Power Bay, with external brass utility tap.',
+    dimensions: 'Ø 360 mm × 500 mm H (45 L)',
+    specs: [
+      { label: 'Position', value: 'Bottom-Left Bay (sheltered under middle cabinet)' },
+      { label: 'Capacity', value: '45 Liters (Verified ≤ 5.0 NTU Non-Potable)' },
+      { label: 'Inlet Feed', value: 'Swept white PE pipe from Right Stage 5 + Solenoid' },
+      { label: 'Dispensing', value: 'Manual brass utility faucet (bathing, flushing, laundry)' },
+    ],
+    notes: 'Matches the exact bottom-left barrel placement and sweeping right-to-left delivery pipe from your hand-drawn sketch.',
   },
-  {
-    id: 'th-cto',
-    scope: 'thesis',
-    category: 'Filtration Stages',
-    name: '10-Inch Coconut Shell CTO Carbon Block Filter',
-    specification: 'Stage 2 activated carbon block for odor, color & chlorine removal',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 208,
-    notes: 'Locally proven Philippine multi-barrier stage for clear, odor-free water.',
+  filters: {
+    id: 'filters',
+    name: 'Middle Box 5-Stage Filtration Array (2 Left → Pump → 2 Right)',
+    shortName: '2+Pump+2 Filters',
+    figureRef: 'Figs. 2, 3, 4, 6, 7, 18',
+    stage: 'Tier 2 · Enclosed Middle Cabinet',
+    category: 'Filtration & Flow',
+    summary:
+      'Exact pencil-sketch horizontal filtration array sheltered inside the middle weatherproof cabinet: Left pair (Stage 1 Cream Pleated + Stage 2 5 µm Spun PP in clear blue-cap 10" housings) → drops to Center SEAFLO 12V Pump → rises to Right pair (Stage 4 Grey CTO Carbon Block + Stage 5 Vertical Blue-Band 0.01 µm UF Membrane).',
+    materialsLook: 'Left: 2× 10" clear sumps with blue caps; Center: black/orange SEAFLO pump; Right: 10" CTO carbon housing + vertical white/blue UF membrane cylinder joined by crisp white PE tubing.',
+    dimensions: 'Symmetric 2-Left + Center-Pump + 2-Right enclosed manifold',
+    specs: [
+      { label: 'Left 1 (Figs. 2 & 3)', value: 'Pleated Polyester Pre-Filter in 10" Clear Housing' },
+      { label: 'Left 2 (Figs. 4 & 3)', value: '10" 5-Micron Spun PP Fiber Sediment Filter' },
+      { label: 'Center (Fig. 1)', value: 'SEAFLO 21-Series 12V DC Diaphragm Pump' },
+      { label: 'Right 1 (Fig. 6)', value: '10" Coconut Shell CTO Carbon Block Filter' },
+      { label: 'Right 2 (Fig. 7)', value: '10" 0.01 µm Ultrafiltration (UF) Membrane' },
+    ],
+    notes: 'Symmetric 2-left / center-pump / 2-right layout keeps tubing short, service access effortless, and matches your sketch 1-to-1.',
   },
-  {
-    id: 'th-uf',
-    scope: 'thesis',
-    category: 'Filtration Stages',
-    name: '10-Inch Inline 0.01-Micron Ultrafiltration (UF) Membrane',
-    specification: 'Stage 3 hollow-fiber 0.01 µm membrane (blocks bacteria & cysts)',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 632,
-    notes: 'Final chemical-free microbial barrier for PNSDW 2017 compliance.',
+  pump: {
+    id: 'pump',
+    name: 'SEAFLO 21-Series 12V DC Diaphragm Pump (Center Middle Bay)',
+    shortName: 'SEAFLO 12V Pump',
+    figureRef: 'Fig. 1',
+    stage: 'Stage 3 · Center Pressurization',
+    category: 'Filtration & Flow',
+    summary:
+      'Positioned dead-center between the left pre-filtration pair and right polishing pair inside the rainproof middle cabinet, protecting its diaphragm from coarse silt while boosting pressure through the CTO carbon and 0.01 µm UF membrane.',
+    materialsLook: 'Black cylindrical motor body with signature bright orange pump head and vibration-damping rubber feet bolted to the middle cabinet floor.',
+    dimensions: '170 mm L × 100 mm W × 62 mm H',
+    specs: [
+      { label: 'Model (Fig. 1)', value: 'SEAFLO 21-Series 12V DC Diaphragm' },
+      { label: 'Position', value: 'Center floor of Middle Enclosed Cabinet' },
+      { label: 'Supply', value: '12V DC from Bottom-Right ⚡ Power Bay via Relay CH1' },
+      { label: 'Protection', value: 'Pre-filtered by Left Stages 1–2 + Inline Blade Fuse' },
+    ],
+    notes: 'Completely shielded from storm water inside the sealed middle box.',
   },
-  {
-    id: 'th-lcd',
-    scope: 'thesis',
-    category: 'Smart Sensors & ESP32',
-    name: '16×2 I2C LCD Display Module',
-    specification: 'Flush-mounted on front thin-metal cabinet cover (NTU, L/min, Total L)',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 180,
-    notes: 'Displays real-time turbidity, flow rate, cumulative liters, and alerts.',
+  'sensors-valve': {
+    id: 'sensors-valve',
+    name: 'Inline YF-S201 Flow Sensor, Turbidity Probe & 12V N/C Solenoid',
+    shortName: 'Sensors & Solenoid',
+    figureRef: 'Figs. 12, 13, 14',
+    stage: 'Stage 6 · Verification & Fail-Safe Gate',
+    category: 'Smart Monitoring',
+    summary:
+      'Mounted along the swept clean-water delivery pipe leaving Stage 5 (right side of middle box) down into Bottom-Left Tank 2, combining the black YF-S201 flow turbine, optical turbidity probe, and white 12V N/C solenoid shutoff valve.',
+    materialsLook: 'Black round YF-S201 sensor, translucent white/light-blue optical U-fork probe, and white nylon N/C solenoid valve with live status LED.',
+    dimensions: 'Inline 3/8" manifold on bottom-right delivery drop',
+    specs: [
+      { label: 'Flow Sensor (Fig. 12)', value: 'YF-S201 Hall-Effect Pulse Counter (Q → Vtotal)' },
+      { label: 'Turbidity (Fig. 13)', value: 'Analog Optical Probe (Vturb → TNTU Averaged)' },
+      { label: 'Solenoid (Fig. 14)', value: '12V Normally-Closed (N/C) Valve (>5.0 NTU cutoff)' },
+      { label: 'Outlet Target', value: 'Drops cleanly into Bottom-Left 45L Tank 2' },
+    ],
+    notes: 'Prevents any >5.0 NTU cloudy water from ever reaching Tank 2.',
   },
-  {
-    id: 'th-esp32',
-    scope: 'thesis',
-    category: 'Smart Sensors & ESP32',
-    name: 'ESP32 Development Board + 12V-to-5V Buck Converter',
-    specification: 'Central MCU polling sensors every 500 ms + regulated 5V DC supply',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 350,
-    notes: 'Runs C++ Arduino IDE firmware with 1,000L alert & 5.0 NTU cutoff.',
+  'smart-box': {
+    id: 'smart-box',
+    name: 'IP65 Smart Control Box (ESP32, 16×2 LCD, Blue Relays, 3× Bucks)',
+    shortName: 'IP65 Smart Box',
+    figureRef: 'Figs. 5, 10, 11, 15, 16, 17',
+    stage: 'Control Brain · Upper Middle Cabinet',
+    category: 'Smart Monitoring',
+    summary:
+      'Light-grey IP65 waterproof electronics box housed inside the upper-right dry zone of the middle cabinet, holding the ESP32-WROOM-32, blue 2-channel relay module, 3× blue LM2596 12V→5V buck converters, terminal block, and inline fuses, driving the weather-sealed 16×2 blue LCD on the front door.',
+    materialsLook: 'Light-grey IP65 ABS box containing black ESP32, blue Songle relays, 3× blue LM2596 bucks, and linked to the door-visible blue-backlit 16×2 I2C LCD.',
+    dimensions: '240 mm W × 165 mm H × 95 mm D',
+    specs: [
+      { label: 'MCU (Fig. 11)', value: 'ESP32-WROOM-32 (Arduino IDE / C++, NVS Flash)' },
+      { label: 'Display (Fig. 5)', value: '16×2 Blue-Backlit I2C LCD (NTU, L/min, Vrem)' },
+      { label: 'Relays (Fig. 15)', value: '2-Channel Blue Relay Module (Pump & Solenoid)' },
+      { label: 'Regulation (Fig. 10)', value: '3× Blue LM2596 12V-to-5V Step-Down Bucks' },
+    ],
+    notes: 'Double weather-sealed inside both the IP65 housing and the middle rainproof cabinet.',
   },
-  {
-    id: 'th-flow',
-    scope: 'thesis',
-    category: 'Smart Sensors & ESP32',
-    name: 'YF-S201 Hall-Effect Water Flow Sensor',
-    specification: 'Inline pulse flow meter measuring L/min and cumulative volume (L)',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 150,
-    notes: 'Tracks total filtered liters to trigger the 1,000 L filter service alert.',
+  'power-bay': {
+    id: 'power-bay',
+    name: 'Bottom-Right ⚡ Sheltered Hybrid 12V Power Box (Motolite, SCC, ZJW AC)',
+    shortName: '⚡ Hybrid Power Bay',
+    figureRef: 'Figs. 8, 8b, 9',
+    stage: 'Tier 1 Right · Dry Power Compartment',
+    category: 'Hybrid Solar-AC Power',
+    summary:
+      'Weatherproof enclosed power box positioned on the bottom-right next to Tank 2 (matching the lightning-bolt ⚡ box in your pencil sketch!), shielding the black/yellow Motolite 12V 12Ah VRLA battery, orange-bumper 12V solar charge controller, and ZJW 12V 10A AC-DC brick from outdoor rain.',
+    materialsLook: 'Dark weatherproof power enclosure with bold yellow ⚡ lightning emblem door; opens to reveal Motolite DM12-12 battery, orange-bumper SCC, and ribbed black ZJW AC brick.',
+    dimensions: '420 mm W × 460 mm H × 460 mm D dry power enclosure',
+    specs: [
+      { label: 'Battery (Fig. 8)', value: 'Motolite DM12-12 · 12V 12Ah Sealed VRLA' },
+      { label: 'Charge Ctrl (Fig. 8b)', value: 'Orange-Bumper 12V Solar Charge Controller' },
+      { label: 'AC Backup (Fig. 9)', value: 'ZJW 12V 10A AC-to-DC Adapter Brick' },
+      { label: 'Solar Input', value: 'Side weatherproof MC4 cable from Separate 50W PV Stand' },
+    ],
+    notes: 'Keeps the heavy battery low on the base shelf for stability and 100% protected from rain.',
   },
-  {
-    id: 'th-turbidity',
-    scope: 'thesis',
-    category: 'Smart Sensors & ESP32',
-    name: 'Analog Optical Turbidity Sensor Module',
-    specification: 'Outlet clarity probe calibrated to PNSDW 2017 5.0 NTU limit',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 892,
-    notes: 'Triggers automatic pump + solenoid shutoff whenever clarity exceeds 5.0 NTU.',
+  solar: {
+    id: 'solar',
+    name: 'Separate 50W 18V Monocrystalline PV Solar Panel on Standalone Stand',
+    shortName: 'Separate 50W Solar',
+    figureRef: 'Fig. 9b (Standalone Unit)',
+    stage: 'Energy Harvest · Independent Sun-Facing Stand',
+    category: 'Hybrid Solar-AC Power',
+    summary:
+      'Independent 50W 18V monocrystalline photovoltaic panel on its own tilted ground stand placed beside the 3-tier tower, feeding the bottom-right ⚡ Power Bay via a heavy-duty weatherproof MC4 cable so it captures full sun without obstructing the overhead blue rain catcher.',
+    materialsLook: 'Dark navy monocrystalline cells with silver busbars in an anodized aluminum frame mounted on an independent angled A-frame stand.',
+    dimensions: '720 mm × 560 mm panel on standalone tilt frame',
+    specs: [
+      { label: 'Rated Power (Fig. 9b)', value: '50 Wp · 18V Monocrystalline Silicon' },
+      { label: 'Placement', value: 'Separate ground/roof stand (unshaded sun angle)' },
+      { label: 'Link Cable', value: 'Weatherproof MC4 umbilical to Bottom-Right ⚡ Power Box' },
+      { label: 'Role', value: 'Primary renewable charging for Motolite 12V 12Ah' },
+    ],
+    notes: 'Separating the solar panel keeps the overhead blue rain collector 100% open to the sky.',
   },
-  {
-    id: 'th-solenoid',
-    scope: 'thesis',
-    category: 'Smart Sensors & ESP32',
-    name: '12V Normally-Closed Solenoid Valve + 2-Channel Relay Module',
-    specification: 'Automated fail-safe potable outlet shutoff valve & relay board',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 320,
-    notes: 'Closes immediately on power loss or >5.0 NTU turbidity alert.',
-  },
-  {
-    id: 'th-battery',
-    scope: 'thesis',
-    category: 'Hybrid Solar-AC & Battery',
-    name: '12V DC Rechargeable Battery',
-    specification: '12V backup energy storage housed in modular lower slide-out tray',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 865,
-    notes: 'Sustains pumping & ESP32 monitoring during brownouts, rain, and night.',
-  },
-  {
-    id: 'th-acbrick',
-    scope: 'thesis',
-    category: 'Hybrid Solar-AC & Battery',
-    name: 'ZJW 12V 10A AC-to-DC Power Adapter Brick',
-    specification: '220V utility AC wall input → stabilized 12V 10A DC hybrid backup',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 350,
-    notes: 'Guarantees continuous community operation during prolonged overcast days.',
-  },
-  {
-    id: 'th-scc',
-    scope: 'thesis',
-    category: 'Hybrid Solar-AC & Battery',
-    name: '12V Solar Charge Controller',
-    specification: 'Manages safe battery charging from the 50W 18V PV solar panel',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 239,
-    notes: 'Mounted inside upper dry electronics bay with terminal block.',
-  },
-  {
-    id: 'th-solar',
-    scope: 'thesis',
-    category: 'Hybrid Solar-AC & Battery',
-    name: '50W 18V Monocrystalline PV Solar Panel',
-    specification: 'High-efficiency monocrystalline solar module on adjustable tilt mast',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 1800,
-    notes: 'Primary daytime renewable power input for off-grid barangay resilience.',
-  },
-  {
-    id: 'th-buck12',
-    scope: 'thesis',
-    category: 'Hybrid Solar-AC & Battery',
-    name: '12V DC Step-Down Buck Voltage Regulator Module',
-    specification: 'Regulates 18V solar output to stabilized 12V DC distribution bus',
-    qty: 1,
-    unit: 'unit',
-    estPricePhp: 200,
-    notes: 'Protects 12V pump, solenoid, and electronics bus from voltage spikes.',
-  },
-  {
-    id: 'th-fuses',
-    scope: 'thesis',
-    category: 'Hybrid Solar-AC & Battery',
-    name: 'Panel-Mount Female DC Jack, Terminal Block & Inline Fuses',
-    specification: '10A main inline fuse, 5A pump inline fuse, 12V distribution block',
-    qty: 1,
-    unit: 'lot',
-    estPricePhp: 250,
-    notes: 'Panel-mount DC jack sits flush on the thin metal enclosure side wall.',
-  },
-  {
-    id: 'th-chassis',
-    scope: 'thesis',
-    category: 'Cabinet, V-Funnel & Mobility',
-    name: 'Enclosure Chassis Frame, PE Tubing & Quick-Connect Fittings',
-    specification: 'Modular steel cabinet frame, food-grade PE tubing & push-fit couplers',
-    qty: 1,
-    unit: 'lot',
-    estPricePhp: 1200,
-    notes: 'Base thesis structural frame & modular quick-connect plumbing kit.',
-  },
-  {
-    id: 'th-lab',
-    scope: 'thesis',
-    category: 'Lab Testing',
-    name: 'Accredited Water Laboratory Testing Fees (PNSDW Parameters)',
-    specification: '3 raw vs. filtered lab analyses against DOH AO 2017-0010 (PNSDW)',
-    qty: 3,
-    unit: 'tests',
-    estPricePhp: 3600,
-    notes: 'Validates physical & microbiological quality for Barangay 25 - Lapu-Lapu.',
-  },
+};
 
-  // === MECHANICAL ENCLOSURE, V-FUNNEL, DEBRIS MESH & WHEELED CART UPGRADES ===
+// Exact 20-item Budgetary Estimate from Thesis PDF Pages 29-31 (incorporating Shopee ₱323 Blue Rain Catcher!)
+export const BOM_ITEMS: BomItem[] = [
   {
-    id: 'add-drum-mesh',
-    scope: 'enclosure-addon',
-    category: 'Cabinet, V-Funnel & Mobility',
-    name: '208L HDPE Drum + Ø1.56m Inverted-Umbrella Funnel & 400µm Mesh',
-    specification: 'Food-grade 55-gal drum + 8-rib inverted umbrella catch cone + removable 400µm 304 SS mesh canopy',
-    qty: 1,
-    unit: 'set',
-    estPricePhp: 2150,
-    notes: 'Multiplies rainwater capture area by 4.3× while shedding leaves off the crowned 400µm mesh.',
+    id: 'bom-01',
+    itemNo: 1,
+    figureRef: 'Fig. 1',
+    category: 'Filtration & Plumbing',
+    name: 'SEAFLO 21-Series 12V DC Diaphragm Water Pump',
+    spec: 'Self-priming 12V DC diaphragm booster (black motor, orange head)',
+    qtyLabel: '1 unit',
+    minPricePhp: 2800,
+    maxPricePhp: 4300,
+    notes: 'Center middle-box booster between left pre-filters and right CTO/UF stages',
   },
   {
-    id: 'add-vfunnel',
-    scope: 'enclosure-addon',
-    category: 'Cabinet, V-Funnel & Mobility',
-    name: 'Internal 35° V-Funnel Cone Liner + Center 3/4" Brass Tee',
-    specification: 'Food-grade cone liner + silicone wall seal + dual shut-off ball valves',
-    qty: 1,
-    unit: 'assembly',
-    estPricePhp: 1150,
-    notes: 'Channels 100% of drum water to the center apex so zero water is left behind.',
+    id: 'bom-02',
+    itemNo: 2,
+    figureRef: 'Fig. 2',
+    category: 'Filtration & Plumbing',
+    name: 'Pleated Polyester Sheet Reusable Pre-Filter Strainer',
+    spec: 'Washable pleated sediment cartridge with blue rubber end caps',
+    qtyLabel: '1 unit',
+    minPricePhp: 150,
+    maxPricePhp: 400,
+    notes: 'Left housing #1 coarse silt/debris capture from top Tank 1',
   },
   {
-    id: 'add-sheetmetal',
-    scope: 'enclosure-addon',
-    category: 'Cabinet, V-Funnel & Mobility',
-    name: 'Extended Cylindrical Sheet-Metal Body + Sight-Glass Door + 20L Reserve Jug',
-    specification: '1.0 mm Ø0.84m × 1.66m rolled cylinder, front reserve sight-glass, 20L BPA-free jug & float valve',
-    qty: 1,
-    unit: 'set',
-    estPricePhp: 1950,
-    notes: 'Lengthened dispenser body stores 20 L of safe UF-filtered drinking water for 0 W gravity use during blackouts.',
+    id: 'bom-03',
+    itemNo: 3,
+    figureRef: 'Fig. 3',
+    category: 'Filtration & Plumbing',
+    name: '10-Inch Clear Filter Housings (3/8" Ports)',
+    spec: 'Translucent blue-tinted clear sumps with bright blue threaded caps',
+    qtyLabel: '2 units',
+    minPricePhp: 540,
+    maxPricePhp: 1400,
+    notes: 'Houses Left Stages 1 & 2 inside the enclosed middle cabinet',
   },
   {
-    id: 'add-casters',
-    scope: 'enclosure-addon',
-    category: 'Cabinet, V-Funnel & Mobility',
-    name: 'Heavy-Duty 4" Locking Swivel Caster Wheels + Dual Faucets',
-    specification: '4 × 100 kg polyurethane locking casters + brass utility & 304 SS potable taps',
-    qty: 1,
-    unit: 'kit',
-    estPricePhp: 1250,
-    notes: 'Makes the entire station mobile for barangay deployment; lock brakes before filling.',
+    id: 'bom-04',
+    itemNo: 4,
+    figureRef: 'Fig. 4',
+    category: 'Filtration & Plumbing',
+    name: '10-Inch 5-Micron Spun Polypropylene (PP) Fiber Filter',
+    spec: 'Textured white melt-blown 5 µm sediment cartridge',
+    qtyLabel: '1–2 units',
+    minPricePhp: 75,
+    maxPricePhp: 200,
+    notes: 'Left housing #2 fine particulate protection before SEAFLO pump',
   },
   {
-    id: 'add-miniroof',
-    scope: 'enclosure-addon',
-    category: 'Cabinet, V-Funnel & Mobility',
-    name: '360° Conical Rain Skirt, Revolving Solar Slew-Ring, Drip Trays & Signage',
-    specification: 'Ø1.52m 24° conical apron, 360° SS slew bearing + rotary slip-ring + counterweight yoke, 2 drip trays & curved plates',
-    qty: 1,
-    unit: 'set',
-    estPricePhp: 1650,
-    notes: 'Lets the 50W solar panel revolve 360° around the funnel umbrella without moving the heavy drum while keeping the tower dry.',
+    id: 'bom-05',
+    itemNo: 5,
+    figureRef: 'Fig. 5',
+    category: 'Smart Control & Sensing',
+    name: '16×2 I2C LCD Display Module',
+    spec: 'Green PCB with blue-backlit 16×2 character LCD & I2C backpack',
+    qtyLabel: '1 unit',
+    minPricePhp: 90,
+    maxPricePhp: 200,
+    notes: 'Mounted behind weather-sealed front middle cabinet window',
   },
   {
-    id: 'add-ac-reel',
-    scope: 'enclosure-addon',
-    category: 'Hybrid Solar-AC & Battery',
-    name: 'Internal 5m Spring-Loaded Retractable AC Cord Reel + IP65 Rear Hatch',
-    specification: 'Vacuum-style auto-rewind 16 AWG SJT 3-prong 220V cord spool, rotary contacts & gasketed hinged steel hatch',
-    qty: 1,
-    unit: 'assembly',
-    estPricePhp: 980,
-    notes: 'Stows the entire 5m hybrid grid AC extension cord safely inside the rear bay behind a weatherproof hatch when rolling the cart.',
+    id: 'bom-06',
+    itemNo: 6,
+    figureRef: 'Fig. 6',
+    category: 'Filtration & Plumbing',
+    name: '10-Inch Coconut Shell CTO Carbon Block Filter',
+    spec: 'Grey diamond-mesh wrapped activated carbon block with white end caps',
+    qtyLabel: '1 unit',
+    minPricePhp: 70,
+    maxPricePhp: 400,
+    notes: 'Right housing #1 odor, color, and organic contaminant reduction',
+  },
+  {
+    id: 'bom-07',
+    itemNo: 7,
+    figureRef: 'Fig. 7',
+    category: 'Filtration & Plumbing',
+    name: '10-Inch Inline 0.01-Micron Ultrafiltration (UF) Membrane',
+    spec: 'White vertical capsule with blue UF MEMBRANE label & quick-connect ends',
+    qtyLabel: '1 unit',
+    minPricePhp: 240,
+    maxPricePhp: 800,
+    notes: 'Right stage #2 physical 0.01 µm hollow-fiber polishing into bottom Tank 2',
+  },
+  {
+    id: 'bom-08',
+    itemNo: 8,
+    figureRef: 'Fig. 8',
+    category: 'Hybrid Solar-AC Power',
+    name: '12V DC Rechargeable Battery (Motolite 12V 12Ah)',
+    spec: 'Motolite DM12-12 sealed VRLA rechargeable 12V 12Ah (black/yellow)',
+    qtyLabel: '1 unit',
+    minPricePhp: 2000,
+    maxPricePhp: 2800,
+    notes: 'Housed inside bottom-right ⚡ sheltered power enclosure',
+  },
+  {
+    id: 'bom-09',
+    itemNo: 9,
+    figureRef: 'Fig. 9',
+    category: 'Hybrid Solar-AC Power',
+    name: 'ZJW 12V 10A AC-to-DC Power Adapter Brick',
+    spec: 'Ribbed black 120W switching AC-DC power supply brick',
+    qtyLabel: '1 unit',
+    minPricePhp: 370,
+    maxPricePhp: 910,
+    notes: 'Sheltered in bottom-right ⚡ power box for overcast monsoon backup',
+  },
+  {
+    id: 'bom-10',
+    itemNo: 10,
+    figureRef: 'Fig. 8b',
+    category: 'Hybrid Solar-AC Power',
+    name: '12V Solar Charge Controller',
+    spec: 'Orange-bumper 12V PWM/MPPT solar charge controller with LED display',
+    qtyLabel: '1 unit',
+    minPricePhp: 400,
+    maxPricePhp: 1200,
+    notes: 'Receives MC4 cable from separate 50W solar stand inside ⚡ power box',
+  },
+  {
+    id: 'bom-11',
+    itemNo: 11,
+    figureRef: 'Fig. 9b',
+    category: 'Hybrid Solar-AC Power',
+    name: '50W 18V Monocrystalline PV Solar Panel (Separate Stand)',
+    spec: 'Dark navy monocrystalline cells with silver aluminum frame + tilt stand',
+    qtyLabel: '1 unit',
+    minPricePhp: 1500,
+    maxPricePhp: 2900,
+    notes: 'Standalone sun-facing unit linked to ⚡ power bay via MC4 cable',
+  },
+  {
+    id: 'bom-12',
+    itemNo: 12,
+    figureRef: 'Fig. 10',
+    category: 'Hybrid Solar-AC Power',
+    name: '12V DC Step-Down Buck Voltage Regulator Module',
+    spec: 'Blue LM2596 DC-DC step-down converter modules (12V to regulated 5V)',
+    qtyLabel: '3 units',
+    minPricePhp: 990,
+    maxPricePhp: 3360,
+    notes: 'Isolated clean 5V rails inside IP65 box for sensors, relays, and LCD',
+  },
+  {
+    id: 'bom-13',
+    itemNo: 13,
+    figureRef: 'Fig. 11',
+    category: 'Smart Control & Sensing',
+    name: 'ESP32 Development Board + 12V-to-5V Buck Converter',
+    spec: 'ESP32-WROOM-32 black dev board with expansion headers & 5V buck',
+    qtyLabel: '1 unit',
+    minPricePhp: 500,
+    maxPricePhp: 1500,
+    notes: 'Core microcontroller running Arduino IDE / C++ firmware & NVS logging',
+  },
+  {
+    id: 'bom-14',
+    itemNo: 14,
+    figureRef: 'Fig. 12',
+    category: 'Smart Control & Sensing',
+    name: 'YF-S201 Hall-Effect Water Flow Sensor',
+    spec: 'Compact black turbine flow meter with 3-wire Hall pulse output',
+    qtyLabel: '1 unit',
+    minPricePhp: 135,
+    maxPricePhp: 715,
+    notes: 'Measures Q (L/min) via interrupts and integrates Vtotal toward 1,000 L limit',
+  },
+  {
+    id: 'bom-15',
+    itemNo: 15,
+    figureRef: 'Fig. 13',
+    category: 'Smart Control & Sensing',
+    name: 'Analog Turbidity Sensor Module',
+    spec: 'Translucent white/light-blue optical U-fork probe + black signal PCB',
+    qtyLabel: '1 unit',
+    minPricePhp: 690,
+    maxPricePhp: 700,
+    notes: 'Monitors water clarity in real time against 5.0 NTU cutoff threshold',
+  },
+  {
+    id: 'bom-16',
+    itemNo: 16,
+    figureRef: 'Fig. 14',
+    category: 'Smart Control & Sensing',
+    name: '12V Normally-Closed Solenoid Valve',
+    spec: 'White nylon valve body with metal coil bracket (N/C fail-safe)',
+    qtyLabel: '1 unit',
+    minPricePhp: 300,
+    maxPricePhp: 800,
+    notes: 'Blocks swept Tank 2 delivery pipe if turbidity exceeds 5.0 NTU',
+  },
+  {
+    id: 'bom-17',
+    itemNo: 17,
+    figureRef: 'Fig. 15',
+    category: 'Smart Control & Sensing',
+    name: 'Channel Relay Module',
+    spec: 'Blue PCB with bright blue Songle electromechanical relays',
+    qtyLabel: '2 units',
+    minPricePhp: 150,
+    maxPricePhp: 450,
+    notes: 'Isolates 3.3V ESP32 logic from 12V pump and solenoid inductive loads',
+  },
+  {
+    id: 'bom-18',
+    itemNo: 18,
+    figureRef: 'Figs. 16–17',
+    category: 'Hybrid Solar-AC Power',
+    name: 'Panel-Mount Female DC Jack, Terminal Block & Inline Fuses',
+    spec: 'Blue screw terminal block + waterproof black inline blade fuse holders',
+    qtyLabel: '1 pack',
+    minPricePhp: 200,
+    maxPricePhp: 600,
+    notes: 'Overcurrent protection and clean serviceable 12V/5V power distribution',
+  },
+  {
+    id: 'bom-19',
+    itemNo: 19,
+    figureRef: 'Figs. 17b–19 + Shopee',
+    category: 'Storage, Frame & Lab',
+    name: '3-Tier Cabinet Frame, Blue Tarp Catcher (₱323), Anti-Seepage Seals, IP65 Box & 2× 45L Barrels',
+    spec: 'Shopee 2-in-1 Blue Catcher (₱323), 3-tier tower w/ 10° pitched shed roof & open Tank 1 cradle, EPDM gaskets, silicone bulkheads, PG13.5 glands & 2× 45L barrels',
+    qtyLabel: '1 set',
+    minPricePhp: 600,
+    maxPricePhp: 1800,
+    notes: 'Includes 10° pitched corrugated shed roof (zero pooling beside Tank 1), EPDM door gaskets, silicone bulkheads & IP68 cable glands with drip loops',
+  },
+  {
+    id: 'bom-20',
+    itemNo: 20,
+    figureRef: 'Lab QA',
+    category: 'Storage, Frame & Lab',
+    name: 'Accredited Water Laboratory Testing Fees (PNSDW Parameters)',
+    spec: 'Pre- and post-filtration clarity/physical-chemical validation samples',
+    qtyLabel: '1–2 samples',
+    minPricePhp: 2500,
+    maxPricePhp: 4500,
+    notes: 'External lab verification of paired raw vs. filtered non-potable water trials',
   },
 ];
 
-export const BUILD_STEPS: BuildStep[] = [
+export const ACTIVITY_CALENDAR: ActivityMonth[] = [
   {
-    number: '01',
-    weeks: 'Weeks 1–2',
-    title: 'Fabricate the Wheeled Steel Chassis & Thin Sheet-Metal Covers',
-    summary:
-      'Weld the modular tubular steel cart frame, bolt on four heavy-duty locking swivel casters, and cut/bend the 1.0 mm thin sheet-metal enclosure panels with openings for the two side faucets and front 16×2 LCD bezel.',
-    instructions: [
-      'Weld the 112 × 90 cm steel frame with a Ø90 mm center top deck pass-through for the V-funnel apex bulkhead and a lower slide shelf for the 12V battery and pump.',
-      'Bolt four 4" heavy-duty locking swivel caster wheels (rated ≥100 kg each) flush to reinforced corner plates so the station rolls smoothly and locks rigidly in place.',
-      'Fabricate thin 1.0 mm galvanized sheet-metal wrap panels (left, right, rear louvered vent panel, and a front hinged service access door with handle and magnetic catch).',
-      'Punch clean bulkhead holes on the left and right metal covers for the washing bibcock and stainless potable faucet, plus a rectangular cutout on the front door for the 16×2 I2C LCD.',
+    month: 1,
+    phase: 'Planning & System Design',
+    lead: 'All Proponents',
+    deliverable: 'Finalized 3-tier vertical tower, Shopee blue rain catcher, enclosed middle filter box, and separate solar stand.',
+    tasks: [
+      'Finalize 3-tier stacked footprint (Top Tank 1 → Middle 2+Pump+2 Box → Bottom Tank 2 & ⚡ Power Bay).',
+      'Lock 5-stage filtration sequence (Pleated → 5 µm PP → SEAFLO 12V → CTO Carbon → 0.01 µm UF).',
+      'Specify ESP32 pinout, 5.0 NTU shutoff protocol, and 1,000 L NVS maintenance counter.',
     ],
-    criticalNote:
-      'Always lock all caster brakes on flat ground before filling the 208L drum (~220 kg wet load). Keep the top frame joists directly supported over the four vertical corner posts.',
   },
   {
-    number: '02',
-    weeks: 'Week 3',
-    title: 'Assemble Drum, Internal 35° V-Funnel & 400µm Debris Mesh',
-    summary:
-      'Install the internal V-shaped full-drain funnel inside the 208L HDPE drum so zero water gets left behind, and clamp the crowned dual-layer debris mesh screen over the top rim.',
-    instructions: [
-      'Hole-saw the center bottom of the 208L drum for the 3/4" brass apex bulkhead and mount a screened 1-1/4" overflow elbow 6 cm below the top rim.',
-      'Seat the 35° food-grade V-funnel cone flush inside the lower drum, sealing the perimeter lip with NSF-51 food-grade silicone and clamping the center apex through the bulkhead.',
-      'Thread the 3/4" brass Tee manifold and two shut-off ball valves underneath the stand deck to feed the left washing tap and right filtration train independently.',
-      'Clamp the domed 4 mm stainless leaf guard + 400 µm (40-mesh) 304 SS fine screen over the drum rim with an EPDM gasket so leaves slide off while clean rainwater enters.',
+    month: 2,
+    phase: 'Procurement & Mechanical Fabrication',
+    lead: 'Ramon Elleri Banzuela (Mechanical & Plumbing)',
+    deliverable: 'Fabricated 3-tier steel tower, mounted Shopee blue rain catcher w/ corrugated hose, and enclosed cabinets.',
+    tasks: [
+      'Procure all 20 BOM line items including the Shopee 2-in-1 Blue Rain Catcher (₱323).',
+      'Fabricate rainproof middle filtration box & bottom-right ⚡ power box on locking casters.',
+      'Plumb 2-left / center-pump / 2-right filtration array and swept delivery pipe into bottom-left Tank 2.',
     ],
-    criticalNote:
-      'Allow the food-grade silicone perimeter seal around the V-funnel rim to cure for 24 hours before water testing so zero water seeps behind the cone.',
   },
   {
-    number: '03',
-    weeks: 'Week 3',
-    title: 'Mount the Modular Quick-Connect Multi-Stage Filter Rail & SEAFLO Pump',
-    summary:
-      'Build the removable quick-connect filtration rail inside the enclosed cabinet following the exact thesis barrier order with food-grade PE tubing.',
-    instructions: [
-      'Mount the reusable 20–50 µm pleated polyester intake pre-filter strainer after the center V-funnel tee (serving both the left cover-mounted utility tap and Stage 1 intake).',
-      'Clip the three 10-inch clear housings onto a slide-out aluminum rail using 3/8" push-to-connect quick fittings: Stage 1 (5 µm Spun PP) → SEAFLO 21-Series 12V Pump → Stage 2 (Coconut Shell CTO Carbon) → Stage 3 (0.01 µm Inline UF Membrane).',
-      'Inline-mount the YF-S201 Hall-effect flow sensor, analog optical turbidity probe tee, and 12V Normally-Closed (N/C) solenoid valve right after the UF membrane outlet.',
-      'Connect the solenoid outlet via food-grade 3/8" PE tubing directly to the back of the right cover-mounted 304 stainless potable faucet.',
+    month: 3,
+    phase: 'Electronics & Firmware Build',
+    lead: 'Ren Ronan Grabillo & Raphael Beringuela',
+    deliverable: 'Wired IP65 box, bottom-right ⚡ hybrid power bay, standalone solar link, and calibrated ESP32 firmware.',
+    tasks: [
+      'Wire separate 50W PV stand → MC4 cable → Orange 12V SCC → Motolite 12V 12Ah + ZJW 12V 10A AC.',
+      'Assemble ESP32-WROOM-32, 3× LM2596 bucks, 2-Ch relays, terminal block, and inline fuses inside IP65 box.',
+      'Program Arduino IDE / C++ interrupts for YF-S201 flow, turbidity averaging, 16×2 LCD, and N/C solenoid.',
     ],
-    criticalNote:
-      'Use push-to-connect quick-fit bulkhead unions on every filter housing and pump port so any module can be snapped out in under 30 seconds for cartridge swaps.',
   },
   {
-    number: '04',
-    weeks: 'Week 4',
-    title: 'Wire the Hybrid Solar-AC 12V Power Bay & ESP32 Monitoring Module',
-    summary:
-      'Install the dry upper electronics bay housing the hybrid solar/battery/AC power bus, 10A/5A inline fuses, 12V-to-5V buck converter, ESP32, and 2-channel relay.',
-    instructions: [
-      'Route the 50W 18V monocrystalline PV panel leads through the panel-mount female DC jack into the 12V solar charge controller and 12V step-down buck regulator.',
-      'Place the 12V rechargeable battery in its lower slide tray and wire it alongside the ZJW 12V 10A AC-to-DC adapter brick onto the 12V distribution terminal block protected by a 10A main fuse.',
-      'Wire the SEAFLO pump and 12V N/C solenoid valve through the 5A pump inline fuse and the 2-channel relay module controlled by the ESP32.',
-      'Power the ESP32, optical turbidity sensor, YF-S201 flow sensor, and front-cover 16×2 I2C LCD cleanly from the regulated 12V-to-5V step-down buck converter.',
+    month: 4,
+    phase: 'System Integration & Bench Testing',
+    lead: 'All Proponents',
+    deliverable: 'Verified rainproof 3-tier prototype passing 5.0 NTU fail-safe and brownout switchover tests.',
+    tasks: [
+      'Verify rain-tight middle and bottom-right enclosures under simulated rain into the overhead blue catcher.',
+      'Inject controlled turbid water (>5.0 NTU) to confirm automatic N/C solenoid shutoff and LCD alert.',
+      'Test Solar-only, Battery-only (simulated brownout), and AC-assisted operation cycles.',
     ],
-    criticalNote:
-      'Always connect the 12V battery to the solar charge controller before connecting the 50W solar panel, and keep the dry electronics box mounted high inside the cabinet away from bottom fittings.',
   },
   {
-    number: '05',
-    weeks: 'Weeks 5–6',
-    title: 'Flash ESP32 Firmware & Calibrate 5.0 NTU Automated Safety Shutoff',
-    summary:
-      'Program the ESP32 in C++ (Arduino IDE) to poll turbidity and flow every 500 ms, drive the front 16×2 I2C LCD, track the 1,000 L filter service counter, and enforce the 5.0 NTU PNSDW safety cutoff.',
-    instructions: [
-      'Implement the 500 ms non-blocking sensor loop reading analog voltage from the optical turbidity sensor (converted to NTU) and interrupt pulses from the YF-S201 flow meter (L/min & total L).',
-      'Calibrate the turbidity threshold so any reading exceeding 5.0 NTU immediately de-energizes the 2-channel relay, stopping the SEAFLO pump and closing the 12V N/C solenoid valve.',
-      'Store cumulative filtered liters in ESP32 NVS memory so the 16×2 LCD displays a filter replacement alert once 1,000 liters have been processed.',
-      'Verify seamless power failover across sunny solar input, 12V battery backup, and 220V ZJW AC brick operation.',
+    month: 5,
+    phase: 'Community Survey & Paired Water Trials',
+    lead: 'Dainielle Fredrick L. Llamasares (Testing & Docs)',
+    deliverable: 'Paired raw vs. filtered rainwater clarity dataset and accredited laboratory sample submission.',
+    tasks: [
+      'Collect paired rainwater samples (top Tank 1 vs. bottom Tank 2) across multiple Legazpi rain events.',
+      'Log flow rate Q (L/min), cumulative volume Vtotal, and optical turbidity readings vs. reference meter.',
+      'Submit paired water samples to an accredited water testing laboratory (PNSDW parameters).',
     ],
-    criticalNote:
-      'Test the 5.0 NTU safety shutoff using a muddy calibration sample before closing the front metal service door to confirm fail-safe solenoid closure.',
   },
   {
-    number: '06',
-    weeks: 'Weeks 7–12',
-    title: 'Bench Validation & Accredited PNSDW 2017 Laboratory Testing',
-    summary:
-      'Measure hydraulic flow stability (3.8–4.5 L/min), verify zero-dead-water V-funnel drainage, and submit raw vs. filtered rainwater samples for accredited PNSDW 2017 lab evaluation.',
-    instructions: [
-      'Flush new PP and CTO carbon cartridges for 3 minutes until effluent runs clear, then log baseline L/min flow and NTU clarity across all three power modes.',
-      'Collect paired raw drum samples and filtered potable faucet samples in sterile bottles for accredited laboratory testing against DOH AO 2017-0010 (PNSDW 2017) physical and microbiological parameters.',
-      'Verify full V-funnel drainage down to 0 L and check all sheet-metal door seals, caster brakes, and quick-connect unions for leaks.',
-      'Document final hydraulic, power, and water clarity datasets for Barangay 25 - Lapu-Lapu deployment and final thesis defense.',
+    month: 6,
+    phase: 'Field Deployment & Evaluation',
+    lead: 'All Proponents',
+    deliverable: 'On-site household evaluation report in Barangay 25 - Lapu-Lapu, Legazpi City.',
+    tasks: [
+      'Deploy 3-tier collector + standalone solar stand at partner residence in Barangay 25 - Lapu-Lapu.',
+      'Evaluate usability for bathing/hygiene, toilet flushing, laundry, and dishwashing.',
+      'Verify maintenance ergonomics (blue catcher mesh rinse, door inspection, 1,000 L counter reset).',
     ],
-    criticalNote:
-      'Close and latch the thin sheet-metal service door during community operation so residents only interact with the two exterior faucets and read the front 16×2 LCD status panel.',
+  },
+  {
+    month: 7,
+    phase: 'Data Analysis & Manuscript Finalization',
+    lead: 'Dainielle Fredrick L. Llamasares & Team',
+    deliverable: 'Complete thesis chapters 1–5 with statistical clarity, throughput, and autonomy results.',
+    tasks: [
+      'Compute turbidity reduction percentage, battery runtime hours, and cost-benefit summary.',
+      'Complete technical documentation, schematic appendices, and adviser review with Ralph Joseph Antones.',
+    ],
+  },
+  {
+    month: 8,
+    phase: 'Revisions, Final Defense & Turnover',
+    lead: 'All Proponents',
+    deliverable: 'Approved final thesis defense, polished prototype, and community demonstration.',
+    tasks: [
+      'Present final defense before panel (M. D. Martinez, H. Napay, K. A. Espinosa) using connected deck & live prototype.',
+      'Incorporate panel revisions and finalize STI College Legazpi turnover documentation.',
+    ],
   },
 ];

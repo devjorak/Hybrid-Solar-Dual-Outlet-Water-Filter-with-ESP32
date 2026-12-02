@@ -1,272 +1,307 @@
-import { useMemo, useState } from 'react';
-import { Check, Download } from 'lucide-react';
-import { BOM_ITEMS, BomItem } from '../data/systemData';
+import React, { useMemo, useState } from 'react';
+import { Calendar, Check, Download, FileSpreadsheet, Users } from 'lucide-react';
+import { ACTIVITY_CALENDAR, BOM_ITEMS, BomItem, THESIS_INFO } from '../data/systemData';
 
-type ScopeFilter = 'thesis' | 'all';
 type CategoryFilter = 'All' | BomItem['category'];
 
-const CATEGORIES: CategoryFilter[] = [
-  'All',
-  'Filtration Stages',
-  'Smart Sensors & ESP32',
-  'Hybrid Solar-AC & Battery',
-  'Cabinet, V-Funnel & Mobility',
-  'Lab Testing',
-];
-
-function formatPhp(amount: number): string {
-  return `₱${amount.toLocaleString('en-PH')}`;
-}
-
-export function BomView() {
-  const [scope, setScope] = useState<ScopeFilter>('all');
+export const BomView: React.FC = () => {
+  const [subView, setSubView] = useState<'budget' | 'schedule'>('budget');
   const [category, setCategory] = useState<CategoryFilter>('All');
-  const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
+  const [procured, setProcured] = useState<Record<string, boolean>>({});
 
-  const scopedItems = useMemo(
-    () => (scope === 'thesis' ? BOM_ITEMS.filter((i) => i.scope === 'thesis') : BOM_ITEMS),
-    [scope],
-  );
+  const categories: CategoryFilter[] = [
+    'All',
+    'Filtration & Plumbing',
+    'Smart Control & Sensing',
+    'Hybrid Solar-AC Power',
+    'Storage, Frame & Lab',
+  ];
 
-  const filtered = useMemo(
-    () =>
-      category === 'All'
-        ? scopedItems
-        : scopedItems.filter((i) => i.category === category),
-    [scopedItems, category],
-  );
+  const filteredItems = useMemo(() => {
+    if (category === 'All') return BOM_ITEMS;
+    return BOM_ITEMS.filter((i) => i.category === category);
+  }, [category]);
 
   const totals = useMemo(() => {
-    const scopeTotal = scopedItems.reduce((acc, i) => acc + i.estPricePhp, 0);
-    const filteredTotal = filtered.reduce((acc, i) => acc + i.estPricePhp, 0);
-    const acquiredCount = scopedItems.filter((i) => checkedIds[i.id]).length;
-    const remainingTotal = scopedItems.reduce(
-      (acc, i) => acc + (checkedIds[i.id] ? 0 : i.estPricePhp),
-      0,
-    );
-    return { scopeTotal, filteredTotal, acquiredCount, remainingTotal };
-  }, [scopedItems, filtered, checkedIds]);
+    const allMin = BOM_ITEMS.reduce((a, b) => a + b.minPricePhp, 0);
+    const allMax = BOM_ITEMS.reduce((a, b) => a + b.maxPricePhp, 0);
+    const viewMin = filteredItems.reduce((a, b) => a + b.minPricePhp, 0);
+    const viewMax = filteredItems.reduce((a, b) => a + b.maxPricePhp, 0);
+    const procuredCount = BOM_ITEMS.filter((i) => procured[i.id]).length;
+    return { allMin, allMax, viewMin, viewMax, procuredCount };
+  }, [filteredItems, procured]);
 
-  const toggleItem = (id: string) => {
-    setCheckedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleProcured = (id: string) => {
+    setProcured((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handleDownloadCsv = () => {
+  const exportCsv = () => {
     const header = [
-      'Scope',
+      'Item #',
+      'PDF Figure',
       'Category',
-      'Component',
+      'Component Name',
       'Specification',
-      'Qty',
-      'Unit',
-      'Est. Price (PHP)',
+      'Quantity',
+      'Low Est (PHP)',
+      'High Est (PHP)',
       'Notes',
     ];
-    const rows = scopedItems.map((item) => [
-      item.scope === 'thesis' ? 'Thesis Spec' : 'Enclosure & Cart Upgrade',
-      item.category,
-      item.name,
-      item.specification,
-      String(item.qty),
-      item.unit,
-      String(item.estPricePhp),
-      item.notes,
+    const rows = BOM_ITEMS.map((i) => [
+      i.itemNo,
+      i.figureRef,
+      i.category,
+      `"${i.name.replace(/"/g, '""')}"`,
+      `"${i.spec.replace(/"/g, '""')}"`,
+      `"${i.qtyLabel}"`,
+      i.minPricePhp,
+      i.maxPricePhp,
+      `"${i.notes.replace(/"/g, '""')}"`,
     ]);
-    const csv = [header, ...rows]
-      .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(','))
-      .join('\n');
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'solarfilter-12v-thesis-bom-php.csv';
-    document.body.appendChild(a);
+    a.download = 'STI-Legazpi-Rainwater-NonPotable-Budget.csv';
     a.click();
-    document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto px-6 py-8">
-      {/* Header Row */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <p className="text-xs font-medium text-slate-500 mb-1">
-            STI College Legazpi Thesis Spec · {scopedItems.length} Line Items · Philippine Peso Budget
-          </p>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900">
-            Bill of Materials &amp; Procurement Checklist
-          </h1>
-        </div>
+    <div className="h-full overflow-y-auto bg-slate-50 px-5 py-6 sm:px-8">
+      <div className="mx-auto max-w-6xl space-y-6">
+        {/* Page Header + Segmented View Switch */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-sky-700">
+              Thesis Proposal Pages 28–32 · STI College Legazpi
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+              Updated Budgetary Estimate &amp; 8-Month Execution Plan
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Exact 20-item hardware, plumbing, and accredited PNSDW water lab testing budget for the non-potable prototype.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
-          <div className="flex items-center gap-1 p-1 bg-slate-200/75 rounded-lg">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
             <button
-              type="button"
-              onClick={() => setScope('all')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                scope === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
+              onClick={() => setSubView('budget')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                subView === 'budget'
+                  ? 'bg-slate-900 text-white'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              All Build Items ({BOM_ITEMS.length})
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              <span>Budget (20 Items)</span>
             </button>
             <button
-              type="button"
-              onClick={() => setScope('thesis')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                scope === 'thesis'
-                  ? 'bg-white text-slate-900 shadow-xs'
+              onClick={() => setSubView('schedule')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                subView === 'schedule'
+                  ? 'bg-slate-900 text-white'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Thesis Paper List (19)
+              <Calendar className="h-3.5 w-3.5" />
+              <span>8-Month Plan &amp; Team</span>
             </button>
           </div>
+        </div>
 
-          <button
-            type="button"
-            onClick={handleDownloadCsv}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Download CSV
-          </button>
-        </div>
-      </div>
+        {subView === 'budget' ? (
+          <>
+            {/* KPI Summary Row */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-xs font-semibold text-slate-500">PDF Proposal Budget Envelope</p>
+                <p className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+                  ₱{THESIS_INFO.pdfBudgetEnvelope.min.toLocaleString()} – ₱{THESIS_INFO.pdfBudgetEnvelope.max.toLocaleString()}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">Stated summary range (Pages 29–31)</p>
+              </div>
 
-      {/* Summary KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-xs text-slate-500 mb-1">
-            {scope === 'thesis' ? 'Thesis Hardware & Lab Total' : 'Complete Cart Build Estimate'}
-          </div>
-          <div className="text-2xl font-bold font-mono-num text-slate-900">
-            {formatPhp(totals.scopeTotal)}
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-xs text-slate-500 mb-1">Remaining To Acquire</div>
-          <div className="text-2xl font-bold font-mono-num text-slate-900">
-            {formatPhp(totals.remainingTotal)}
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-xs text-slate-500 mb-1">Items Checked Off</div>
-          <div className="text-2xl font-bold font-mono-num text-slate-900">
-            {totals.acquiredCount} / {scopedItems.length}
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-xs text-slate-500 mb-1">PNSDW Cutoff &amp; Filtration</div>
-          <div className="text-2xl font-bold font-mono-num text-slate-900">
-            5.0 NTU · 0.01µm
-          </div>
-        </div>
-      </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-xs font-semibold text-slate-500">Exact 20-Item Line Sum</p>
+                <p className="mt-1.5 font-mono text-2xl font-bold text-sky-700 tabular-nums">
+                  ₱{totals.allMin.toLocaleString()} – ₱{totals.allMax.toLocaleString()}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">Includes ₱2,500–₱4,500 accredited lab fees</p>
+              </div>
 
-      {/* Category Filter Buttons */}
-      <div className="flex flex-wrap items-center gap-1.5 mt-6 p-1 bg-slate-200/75 rounded-lg w-fit">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setCategory(cat)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              category === cat
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Procurement Checklist</p>
+                  <p className="mt-1.5 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+                    {totals.procuredCount} / {BOM_ITEMS.length}
+                  </p>
+                </div>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full bg-teal-600 transition-all"
+                    style={{ width: `${(totals.procuredCount / BOM_ITEMS.length) * 100}%` }}
+                  />
+                </div>
+              </div>
+            </div>
 
-      {/* Parts Table */}
-      <div className="mt-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <th className="py-3 pl-5 pr-3 w-10">Done</th>
-                <th className="py-3 px-4">Component &amp; Specification</th>
-                <th className="py-3 px-4">Subsystem</th>
-                <th className="py-3 px-4 text-right">Qty</th>
-                <th className="py-3 pl-4 pr-5 text-right">Est. PHP</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {filtered.map((item) => {
-                const checked = Boolean(checkedIds[item.id]);
-                return (
-                  <tr
-                    key={item.id}
-                    onClick={() => toggleItem(item.id)}
-                    className={`transition-colors cursor-pointer ${
-                      checked ? 'bg-slate-50/80 text-slate-400' : 'hover:bg-slate-50/70'
+            {/* Filter & CSV Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setCategory(cat)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      category === cat
+                        ? 'border-slate-900 bg-slate-900 text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
                     }`}
                   >
-                    <td className="py-3.5 pl-5 pr-3 align-top">
-                      <button
-                        type="button"
-                        aria-label={`Mark ${item.name} acquired`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleItem(item.id);
-                        }}
-                        className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${
-                          checked
-                            ? 'bg-slate-900 border-slate-900 text-white'
-                            : 'bg-white border-slate-300 text-transparent hover:border-slate-500'
-                        }`}
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                    <td className="py-3.5 px-4 align-top">
-                      <div
-                        className={`font-semibold ${
-                          checked ? 'line-through text-slate-400' : 'text-slate-900'
-                        }`}
-                      >
-                        {item.name}
-                      </div>
-                      <div className="text-xs font-mono-num text-slate-500 mt-0.5">
-                        {item.specification}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-1">
-                        {item.scope === 'enclosure-addon' ? 'Cart & V-Funnel Upgrade · ' : 'Thesis Paper Spec · '}
-                        {item.notes}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 align-top text-xs text-slate-600 whitespace-nowrap">
-                      {item.category}
-                    </td>
-                    <td className="py-3.5 px-4 align-top text-right font-mono-num text-xs text-slate-700 whitespace-nowrap">
-                      {item.qty} {item.unit}
-                    </td>
-                    <td className="py-3.5 pl-4 pr-5 align-top text-right font-mono-num font-semibold text-slate-900 whitespace-nowrap">
-                      {formatPhp(item.estPricePhp)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-slate-200 bg-slate-50">
-                <td colSpan={4} className="py-3.5 px-5 text-xs font-semibold text-slate-600 text-right">
-                  {category === 'All' ? 'Subtotal Listed' : `${category} Subtotal`}
-                </td>
-                <td className="py-3.5 pl-4 pr-5 text-right font-mono-num text-base font-bold text-slate-900">
-                  {formatPhp(totals.filteredTotal)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={exportCsv}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Export Budget CSV</span>
+              </button>
+            </div>
+
+            {/* Clean Budget Table */}
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="w-10 px-4 py-3 text-center">Got</th>
+                      <th className="w-12 px-3 py-3 text-center">#</th>
+                      <th className="w-24 px-3 py-3">Figure</th>
+                      <th className="px-3 py-3">Component &amp; Exact Visual Spec</th>
+                      <th className="w-24 px-3 py-3 text-center">Qty</th>
+                      <th className="w-40 px-4 py-3 text-right">Est. Cost (PHP)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredItems.map((item) => {
+                      const done = !!procured[item.id];
+                      return (
+                        <tr
+                          key={item.id}
+                          className={`transition-colors ${done ? 'bg-teal-50/40' : 'hover:bg-slate-50'}`}
+                        >
+                          <td className="px-4 py-3 text-center">
+                            <button
+                              onClick={() => toggleProcured(item.id)}
+                              aria-label={`Mark ${item.name} procured`}
+                              className={`inline-flex h-5 w-5 items-center justify-center rounded border transition-colors ${
+                                done
+                                  ? 'border-teal-600 bg-teal-600 text-white'
+                                  : 'border-slate-300 bg-white hover:border-slate-500'
+                              }`}
+                            >
+                              {done && <Check className="h-3.5 w-3.5" />}
+                            </button>
+                          </td>
+                          <td className="px-3 py-3 text-center font-mono text-slate-400">
+                            {String(item.itemNo).padStart(2, '0')}
+                          </td>
+                          <td className="px-3 py-3 font-mono text-[11px] font-semibold text-sky-700 whitespace-nowrap">
+                            {item.figureRef}
+                          </td>
+                          <td className="px-3 py-3">
+                            <p className={`font-semibold text-slate-900 ${done ? 'line-through text-slate-400' : ''}`}>
+                              {item.name}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-slate-500">{item.spec}</p>
+                            <p className="mt-0.5 text-[11px] text-slate-400">{item.notes}</p>
+                          </td>
+                          <td className="px-3 py-3 text-center font-mono text-slate-600 whitespace-nowrap">
+                            {item.qtyLabel}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                            ₱{item.minPricePhp.toLocaleString()} – ₱{item.maxPricePhp.toLocaleString()}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot className="border-t border-slate-200 bg-slate-900 text-white">
+                    <tr>
+                      <td colSpan={5} className="px-4 py-3 text-xs font-semibold">
+                        {category === 'All'
+                          ? 'Total Itemized Budget (All 20 Thesis Proposal Items)'
+                          : `Subtotal — ${category} (${filteredItems.length} items)`}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-sm font-bold text-sky-300 tabular-nums whitespace-nowrap">
+                        ₱{totals.viewMin.toLocaleString()} – ₱{totals.viewMax.toLocaleString()}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="space-y-6">
+            {/* 8-Month Activity Calendar */}
+            <div className="grid gap-4 md:grid-cols-2">
+              {ACTIVITY_CALENDAR.map((m) => (
+                <div key={m.month} className="rounded-xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold uppercase tracking-wider text-sky-700">
+                      Month {m.month}
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-500">{m.lead}</span>
+                  </div>
+                  <h3 className="mt-1 text-base font-bold text-slate-900">{m.phase}</h3>
+                  <p className="mt-1 text-xs font-medium text-teal-700">{m.deliverable}</p>
+                  <ul className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                    {m.tasks.map((t) => (
+                      <li key={t}>• {t}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {/* Research Team & Panel */}
+            <div className="rounded-xl border border-slate-200 bg-white p-6">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-sky-700" />
+                <h2 className="text-base font-bold text-slate-900">
+                  Proponents, Responsibilities &amp; Thesis Panel (Page 32)
+                </h2>
+              </div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {THESIS_INFO.team.map((member) => (
+                  <div key={member.name} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                    <p className="text-sm font-bold text-slate-900">{member.name}</p>
+                    <p className="mt-0.5 font-mono text-[11px] font-bold uppercase text-sky-700">
+                      {member.role}
+                    </p>
+                    <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">{member.scope}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 text-xs text-slate-600">
+                <div>
+                  <span className="font-bold text-slate-900">Thesis Adviser:</span> {THESIS_INFO.adviser}
+                </div>
+                <div>
+                  <span className="font-bold text-slate-900">Panelists:</span> {THESIS_INFO.panelists.join(' · ')}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
-}
+};
